@@ -1,8 +1,6 @@
-name: Deploy Fate & Found to GitHub Pages
+name: Manual static Pages fallback
 
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +9,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: "manual-static-pages"
   cancel-in-progress: true
 
 jobs:
