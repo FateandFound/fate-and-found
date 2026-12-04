@@ -58,7 +58,7 @@ export default function AdminPage() {
   async function sendRecovery() {
     if (!supabase) return;
     const recoveryEmail = email.trim();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recoveryEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
       setMessage("Enter your full admin email address first.");
       return;
     }
