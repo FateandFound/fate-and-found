@@ -52,3 +52,7 @@
 .product-gallery-thumbs button.active{border-color:#9b6d78;opacity:1}
 .product-gallery-thumbs img{width:100%;height:100%;object-fit:cover}
 @media(max-width:650px){.shop-filters{gap:9px}.shop-filters label{flex:1 1 42%;display:grid;gap:5px}.shop-filters select{width:100%;max-width:none}.shop-filters .text-button{margin-left:0}.product-modal-gallery .product-modal-image{min-height:250px}.product-gallery-thumbs button{width:46px;height:52px}}
+
+
+.shop-result-count{margin:0 0 16px;color:var(--muted);font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.shop-filters select:focus-visible,.product-gallery-thumbs button:focus-visible,.category-tabs button:focus-visible{outline:2px solid #a97882;outline-offset:3px}
