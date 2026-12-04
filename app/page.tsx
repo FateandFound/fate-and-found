@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
-type Product = { id: string; name: string; category: string; price: number; size: string; condition: string; description: string; image?: string; status: "available" | "sold" };
-const products: Product[] = []; // Add real store inventory here when product photos and prices are ready.
+type Product = { id: string; name: string; category: string; price: number; size: string; condition: string; description: string; image?: string; status: "available" | "reserved" | "sold" };
+
 const categories = ["All pieces", "Tops", "Bottoms", "Dresses", "Knitwear", "Outerwear", "Shoes", "Accessories"];
 
 export default function Home() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All pieces");
   const [sort, setSort] = useState("featured");
@@ -18,6 +21,14 @@ export default function Home() {
   const [formSent, setFormSent] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!supabase) { setProductsLoading(false); return; }
+    supabase.from("products").select("id,name,category,price,size,condition,description,images,stock_status").eq("is_published", true).order("created_at", { ascending: false }).then(({ data, error }) => {
+      if (!error && data) setProducts(data.map((item) => ({ id: item.id, name: item.name, category: item.category, price: Number(item.price), size: item.size || "One size", condition: item.condition, description: item.description || "", image: item.images?.[0], status: item.stock_status })));
+      setProductsLoading(false);
+    });
+  }, []);
 
   useEffect(() => {
     try {
@@ -66,7 +77,7 @@ export default function Home() {
       <div className="section-title-row"><div><p className="eyebrow">THE CURRENT EDIT</p><h2>Find your <em>next favourite.</em></h2><p className="section-subtitle">One-off pieces, ready for another chapter.</p></div><span className="small-note">THE SHOP</span></div>
       <div className="shop-tools"><label className="search-box"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search clothing, sizes and styles" aria-label="Search products"/></label><label className="sort-box">SORT BY <select value={sort} onChange={e=>setSort(e.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
       <div className="category-tabs" aria-label="Filter products">{categories.map(c=><button key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c}</button>)}</div>
-      {visible.length ? <div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><div className="product-photo">{p.image?<img src={p.image} alt={p.name}/>:<span>FATE & FOUND<br/>PRODUCT PHOTO</span>}<button className="heart" aria-label="Save item" onClick={()=>toggleSaved(p.id)}>{saved.includes(p.id)?"♥":"♡"}</button>{p.status==="sold"&&<span className="sold-label">SOLD</span>}</div><div className="product-info"><div><h3>{p.name}</h3><p>{p.category} · Size {p.size} · {p.condition}</p></div><strong>${p.price.toFixed(2)}</strong></div><p className="product-description">{p.description}</p><button className="add-button" onClick={()=>viewProduct(p)}>View item details</button>{p.status==="available"&&<button className="add-button" onClick={()=>addToBag(p.id)}>Add to bag</button>}</article>)}</div> : <div className="empty-shop"><div className="empty-mark">F&amp;F</div><p className="eyebrow">THE FIRST DROP IS ON ITS WAY</p><h3>Something lovely is<br/><em>being found.</em></h3><p>Our clothing photos and individual item details will be added when the store collection is ready. Check back soon for the first edit.</p><button className="text-button" onClick={()=>{setQuery("");setCategory("All pieces");}}>Clear filters ↗</button></div>}
+      {visible.length ? <div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><div className="product-photo">{p.image?<img src={p.image} alt={p.name}/>:<span>FATE & FOUND<br/>PRODUCT PHOTO</span>}<button className="heart" aria-label="Save item" onClick={()=>toggleSaved(p.id)}>{saved.includes(p.id)?"♥":"♡"}</button>{p.status==="sold"&&<span className="sold-label">SOLD</span>}</div><div className="product-info"><div><h3>{p.name}</h3><p>{p.category} · Size {p.size} · {p.condition}</p></div><strong>${p.price.toFixed(2)}</strong></div><p className="product-description">{p.description}</p><button className="add-button" onClick={()=>viewProduct(p)}>View item details</button>{p.status==="available"&&<button className="add-button" onClick={()=>addToBag(p.id)}>Add to bag</button>}</article>)}</div> : <div className="empty-shop"><div className="empty-mark">F&amp;F</div><p className="eyebrow">{productsLoading ? "LOADING THE EDIT" : "THE FIRST DROP IS ON ITS WAY"}</p><h3>{productsLoading ? <>A moment, <em>please.</em></> : <>Something lovely is<br/><em>being found.</em></>}</h3><p>{productsLoading ? "We are finding the latest pieces for you." : "Our clothing photos and individual item details will be added when the store collection is ready. Check back soon for the first edit."}</p>{!productsLoading && <button className="text-button" onClick={()=>{setQuery("");setCategory("All pieces");}}>Clear filters ↗</button>}</div>}
     </section>
 
     {products.length > 0 && <section className="section-wrap arrivals-section" id="new-arrivals"><div className="section-title-row"><div><p className="eyebrow">JUST FOUND</p><h2>New <em>arrivals.</em></h2><p className="section-subtitle">The latest pieces added to the Fate & Found edit.</p></div></div><div className="product-grid">{products.slice(0,4).map(p=><article className="product-card" key={`new-${p.id}`}><button className="arrival-card" onClick={()=>viewProduct(p)}><div className="product-photo">{p.image?<img src={p.image} alt={p.name}/>:<span>FATE & FOUND<br/>PRODUCT PHOTO</span>}{p.status==="sold"&&<span className="sold-label">SOLD</span>}</div><div className="product-info"><div><h3>{p.name}</h3><p>{p.category} · Size {p.size}</p></div><strong>${p.price.toFixed(2)}</strong></div><span className="text-button">View item ↗</span></button></article>)}</div></section>}
