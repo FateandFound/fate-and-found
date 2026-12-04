@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Fate & Found — Thoughtfully Found, Beautifully Worn",
-  description: "A considered edit of pre-loved fashion, timeless pieces and new discoveries.",
+  title: "Fate & Found — Pre-loved, Re-loved",
+  description: "Discover pre-loved clothing, thoughtful op shopping and the Fate & Found community swap shop. Bring, swap and love.",
+  openGraph: {
+    title: "Fate & Found — Pre-loved, Re-loved",
+    description: "Good clothes deserve another life. Discover Fate & Found.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
