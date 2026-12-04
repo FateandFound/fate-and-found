@@ -17,6 +17,7 @@ export default function AdminPage() {
   const [signedIn,setSignedIn] = useState(false);
   const [email,setEmail] = useState("");
   const [password,setPassword] = useState("");
+  const [recoverySent,setRecoverySent] = useState(false);
   const [products,setProducts] = useState<Product[]>([]);
   const [form,setForm] = useState(emptyForm);
   const [editingId,setEditingId] = useState<string|null>(null);
@@ -52,6 +53,16 @@ export default function AdminPage() {
     setBusy(false);
     if (error) setMessage(error.message);
     else { setPassword(""); setSignedIn(true); await loadProducts(); }
+  }
+
+  async function sendRecovery(event:FormEvent) {
+    event.preventDefault(); if (!supabase) return;
+    setBusy(true); setMessage("");
+    const redirectTo = `${window.location.origin}/fate-and-found/reset-password/`;
+    const {error} = await supabase.auth.resetPasswordForEmail(email,{redirectTo});
+    setBusy(false);
+    if (error) setMessage(error.message);
+    else { setRecoverySent(true); setMessage("Password reset email requested. Check your inbox and spam folder."); }
   }
 
   async function signOut() {
@@ -106,7 +117,7 @@ export default function AdminPage() {
     <div className="admin-top"><a href="/fate-and-found/">← Back to shop</a><span>FATE &amp; FOUND · ADMIN</span></div>
     {!signedIn ? <section className="admin-login">
       <p className="eyebrow">PRIVATE STORE MANAGEMENT</p><h1>Fate &amp; Found <em>admin.</em></h1><p>Sign in to manage products and photos.</p>
-      <form onSubmit={signIn}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label><button className="button dark-button" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form>
+      {!recoverySent ? <><form onSubmit={signIn}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label><button className="button dark-button" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form><button type="button" className="text-button" onClick={sendRecovery} disabled={busy || !email.includes("@")}>Forgot password? Send reset email</button></> : <p className="admin-hint">A reset email has been requested for {email}. Use the newest email you receive.</p>}
       {message && <p className="admin-message">{message}</p>}
     </section> : <div className="admin-content">
       <section className="admin-editor">
