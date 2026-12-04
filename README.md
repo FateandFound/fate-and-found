@@ -1,0 +1,1 @@
+# Fate & Found\n\nA responsive editorial fashion storefront built with Next.js and React.\n\n## Getting started\n\n\`\`\`bash\nnpm install\nnpm run dev\n\`\`\`\n\nOpen http://localhost:3000. Product data and cart interactions are currently demo-only. Connect a commerce backend such as Shopify before accepting real orders or payments.\n
