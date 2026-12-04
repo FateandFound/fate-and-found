@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-type Product = { id: string; name: string; category: string; price: number; size: string; brand: string; condition: string; description: string; image?: string; status: "available" | "reserved" | "sold" };
+type Product = { id: string; name: string; category: string; price: number; size: string; brand: string; condition: string; description: string; images: string[]; image?: string; status: "available" | "reserved" | "sold" };
 
 const categories = ["All pieces", "Tops", "Bottoms", "Dresses", "Knitwear", "Outerwear", "Shoes", "Accessories"];
 
@@ -13,6 +13,10 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All pieces");
   const [sort, setSort] = useState("featured");
+  const [sizeFilter, setSizeFilter] = useState("All sizes");
+  const [conditionFilter, setConditionFilter] = useState("All conditions");
+  const [brandFilter, setBrandFilter] = useState("All brands");
+  const [galleryIndex, setGalleryIndex] = useState(0);
   const [saved, setSaved] = useState<string[]>([]);
   const [bag, setBag] = useState<string[]>([]);
   const [bagLoaded, setBagLoaded] = useState(false);
@@ -26,7 +30,7 @@ export default function Home() {
   useEffect(() => {
     if (!supabase) { setProductsLoading(false); return; }
     supabase.from("products").select("id,name,category,price,size,brand,condition,description,images,stock_status").eq("is_published", true).order("created_at", { ascending: false }).then(({ data, error }) => {
-      if (!error && data) setProducts(data.map((item) => ({ id: item.id, name: item.name, category: item.category, price: Number(item.price), size: item.size || "One size", brand: item.brand || "", condition: item.condition, description: item.description || "", image: item.images?.[0], status: item.stock_status })));
+      if (!error && data) setProducts(data.map((item) => ({ id: item.id, name: item.name, category: item.category, price: Number(item.price), size: item.size || "One size", brand: item.brand || "", condition: item.condition, description: item.description || "", images: item.images || [], image: item.images?.[0], status: item.stock_status })));
       setProductsLoading(false);
     });
   }, []);
@@ -48,11 +52,11 @@ export default function Home() {
   useEffect(() => { if (bagLoaded) localStorage.setItem("ff-bag", JSON.stringify(bag)); }, [bag, bagLoaded]);
 
   const visible = useMemo(() => {
-    const result = products.filter(p => (category === "All pieces" || p.category === category) && (p.name + " " + p.category + " " + p.size + " " + p.brand).toLowerCase().includes(query.toLowerCase()));
+    const result = products.filter(p => (category === "All pieces" || p.category === category) && (sizeFilter === "All sizes" || p.size === sizeFilter) && (conditionFilter === "All conditions" || p.condition === conditionFilter) && (brandFilter === "All brands" || p.brand === brandFilter) && (p.name + " " + p.category + " " + p.size + " " + p.brand).toLowerCase().includes(query.toLowerCase()));
     if (sort === "price-low") result.sort((a,b) => a.price-b.price);
     if (sort === "price-high") result.sort((a,b) => b.price-a.price);
     return result;
-  }, [products, query, category, sort]);
+  }, [products, query, category, sort, sizeFilter, conditionFilter, brandFilter]);
 
   const flash = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
   const toggleSaved = (id: string) => setSaved(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
@@ -67,6 +71,7 @@ export default function Home() {
   const bagTotal = bagProducts.reduce((total, product) => total + product.price, 0);
   const viewProduct = (product: Product) => {
     setSelectedProduct(product);
+    setGalleryIndex(0);
     setRecentlyViewed(current => [product.id, ...current.filter(id => id !== product.id)].slice(0, 8));
   };
   const recentProducts = recentlyViewed.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
@@ -90,6 +95,12 @@ export default function Home() {
       <div className="section-title-row"><div><p className="eyebrow">THE CURRENT EDIT</p><h2>Find your <em>next favourite.</em></h2><p className="section-subtitle">One-off pieces, ready for another chapter.</p></div><span className="small-note">THE SHOP</span></div>
       <div className="shop-tools"><label className="search-box"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search clothing, sizes and styles" aria-label="Search products"/></label><label className="sort-box">SORT BY <select value={sort} onChange={e=>setSort(e.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
       <div className="category-tabs" aria-label="Filter products">{categories.map(c=><button key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+      <div className="shop-filters" aria-label="Additional product filters">
+        <label>SIZE<select value={sizeFilter} onChange={e=>setSizeFilter(e.target.value)}><option>All sizes</option>{Array.from(new Set(products.map(p=>p.size).filter(Boolean))).sort().map(size=><option key={size}>{size}</option>)}</select></label>
+        <label>CONDITION<select value={conditionFilter} onChange={e=>setConditionFilter(e.target.value)}><option>All conditions</option>{Array.from(new Set(products.map(p=>p.condition).filter(Boolean))).sort().map(condition=><option key={condition}>{condition}</option>)}</select></label>
+        <label>BRAND<select value={brandFilter} onChange={e=>setBrandFilter(e.target.value)}><option>All brands</option>{Array.from(new Set(products.map(p=>p.brand).filter(Boolean))).sort().map(brand=><option key={brand}>{brand}</option>)}</select></label>
+        {(sizeFilter!=="All sizes" || conditionFilter!=="All conditions" || brandFilter!=="All brands" || category!=="All pieces" || query) && <button type="button" className="text-button" onClick={()=>{setSizeFilter("All sizes");setConditionFilter("All conditions");setBrandFilter("All brands");setCategory("All pieces");setQuery("");}}>Clear all filters</button>}
+      </div>
       {visible.length ? <div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><div className="product-photo">{p.image?<img src={p.image} alt={p.name}/>:<span>FATE & FOUND<br/>PRODUCT PHOTO</span>}<button className="heart" aria-label="Save item" onClick={()=>toggleSaved(p.id)}>{saved.includes(p.id)?"♥":"♡"}</button>{p.status==="sold"&&<span className="sold-label">SOLD</span>}</div><div className="product-info"><div><h3>{p.name}</h3><p>{p.category} · Size {p.size} · {p.condition}{p.brand ? ` · ${p.brand}` : ""}</p></div><strong>${p.price.toFixed(2)}</strong></div><p className="product-description">{p.description}</p><button className="add-button" onClick={()=>viewProduct(p)}>View item details</button>{p.status==="available"&&<button className="add-button" onClick={()=>addToBag(p.id)}>Add to bag</button>}</article>)}</div> : <div className="empty-shop"><div className="empty-mark">F&amp;F</div><p className="eyebrow">{productsLoading ? "LOADING THE EDIT" : "THE FIRST DROP IS ON ITS WAY"}</p><h3>{productsLoading ? <>A moment, <em>please.</em></> : <>Something lovely is<br/><em>being found.</em></>}</h3><p>{productsLoading ? "We are finding the latest pieces for you." : "Our clothing photos and individual item details will be added when the store collection is ready. Check back soon for the first edit."}</p>{!productsLoading && <button className="text-button" onClick={()=>{setQuery("");setCategory("All pieces");}}>Clear filters ↗</button>}</div>}
     </section>
 
@@ -114,7 +125,7 @@ export default function Home() {
 
     <footer className="site-footer"><div className="footer-main"><img src="/fate-and-found/logo.svg" alt="Fate & Found logo"/><p>Pre-loved, re-loved,<br/>ready for a new story.</p><div className="footer-nav"><a href="#shop">Shop</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="#lookbook">Lookbook</a><a href="#contact">Contact</a></div><div className="footer-social"><span>FOLLOW ALONG</span><a href="https://www.instagram.com/f.atefound/" target="_blank" rel="noopener noreferrer">Instagram ↗</a><a href="https://www.facebook.com/profile.php?id=61592854718625" target="_blank" rel="noopener noreferrer">Facebook ↗</a></div></div><div className="footer-legal"><span>© 2026 FATE &amp; FOUND</span><span>SUSTAINABLE · COMMUNITY · STYLE</span><a href="#home">BACK TO TOP ↑</a></div></footer>
 
-    {selectedProduct&&<div className="drawer-backdrop product-modal-backdrop" onClick={()=>setSelectedProduct(null)}><section className="product-modal" role="dialog" aria-modal="true" aria-label={`${selectedProduct.name} details`} onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setSelectedProduct(null)} aria-label="Close item details">×</button><div className="product-modal-image">{selectedProduct.image?<img src={selectedProduct.image} alt={selectedProduct.name}/>:<span>PRODUCT PHOTOS<br/>COMING SOON</span>}</div><div className="product-modal-copy"><p className="eyebrow">FATE &amp; FOUND · PRE-LOVED</p><h2>{selectedProduct.name}</h2><strong className="modal-price">${selectedProduct.price.toFixed(2)}</strong><p>{selectedProduct.description}</p><dl><div><dt>Category</dt><dd>{selectedProduct.category}</dd></div><div><dt>Size</dt><dd>{selectedProduct.size}</dd></div><div><dt>Brand</dt><dd>{selectedProduct.brand || "Not specified"}</dd></div><div><dt>Condition</dt><dd>{selectedProduct.condition}</dd></div><div><dt>Availability</dt><dd>{selectedProduct.status==="sold"?"Sold":"Available"}</dd></div></dl><button className="text-button" onClick={()=>toggleSaved(selectedProduct.id)}>{saved.includes(selectedProduct.id)?"♥ Saved to wishlist":"♡ Save to wishlist"}</button>{selectedProduct.status==="available"&&<button className="button dark-button modal-add" onClick={()=>addToBag(selectedProduct.id)}>Add to bag ↗</button>}</div></section></div>}
+    {selectedProduct&&<div className="drawer-backdrop product-modal-backdrop" onClick={()=>setSelectedProduct(null)}><section className="product-modal" role="dialog" aria-modal="true" aria-label={`${selectedProduct.name} details`} onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setSelectedProduct(null)} aria-label="Close item details">×</button><div className="product-modal-gallery"><div className="product-modal-image">{selectedProduct.images[galleryIndex]?<img src={selectedProduct.images[galleryIndex]} alt={`${selectedProduct.name} photo ${galleryIndex+1}`}/>:<span>PRODUCT PHOTOS<br/>COMING SOON</span>}</div>{selectedProduct.images.length>1&&<div className="product-gallery-thumbs" aria-label="More product photos">{selectedProduct.images.map((src,index)=><button type="button" key={src} className={galleryIndex===index?"active":""} onClick={()=>setGalleryIndex(index)} aria-label={`Show photo ${index+1}`}><img src={src} alt=""/></button>)}</div>}</div><div className="product-modal-copy"><p className="eyebrow">FATE &amp; FOUND · PRE-LOVED</p><h2>{selectedProduct.name}</h2><strong className="modal-price">${selectedProduct.price.toFixed(2)}</strong><p>{selectedProduct.description}</p><dl><div><dt>Category</dt><dd>{selectedProduct.category}</dd></div><div><dt>Size</dt><dd>{selectedProduct.size}</dd></div><div><dt>Brand</dt><dd>{selectedProduct.brand || "Not specified"}</dd></div><div><dt>Condition</dt><dd>{selectedProduct.condition}</dd></div><div><dt>Availability</dt><dd>{selectedProduct.status==="sold"?"Sold":"Available"}</dd></div></dl><button className="text-button" onClick={()=>toggleSaved(selectedProduct.id)}>{saved.includes(selectedProduct.id)?"♥ Saved to wishlist":"♡ Save to wishlist"}</button>{selectedProduct.status==="available"&&<button className="button dark-button modal-add" onClick={()=>addToBag(selectedProduct.id)}>Add to bag ↗</button>}</div></section></div>}
     {panel&&<div className="drawer-backdrop" onClick={()=>setPanel(null)}><aside className="drawer" onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setPanel(null)}>×</button><p className="eyebrow">{panel==="saved"?"YOUR SHORTLIST":"YOUR SHOPPING BAG"}</p><h2>{panel==="saved"?"Saved finds":"Shopping bag"}</h2>{panel==="saved" ? (saved.length===0?<p className="drawer-empty">Nothing saved just yet. Tap the heart on a piece to keep it here.</p>:<ul className="drawer-items">{saved.map(id=>{const p=products.find(x=>x.id===id);return p?<li key={id}><span>{p.name} · ${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>toggleSaved(id)}>Remove</button></li>:null;})}</ul>) : (bagProducts.length===0?<p className="drawer-empty">Your bag is empty. Add an available piece from the shop to see it here.</p>:<><ul className="drawer-items">{bagProducts.map(p=><li key={p.id}><span><strong>{p.name}</strong><small>{p.category} · Size {p.size}</small>${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>removeFromBag(p.id)}>Remove</button></li>)}</ul><div className="bag-total"><span>Subtotal</span><strong>${bagTotal.toFixed(2)} NZD</strong></div><p className="drawer-note">Shipping and payment are not yet available. Your bag is saved in this browser, but no order has been placed.</p></>) }</aside></div>}
     {notice&&<div className="toast" role="status">{notice}</div>}
   </main>;
