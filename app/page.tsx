@@ -2,43 +2,71 @@
 
 import { useMemo, useState } from "react";
 
-const products = [
-  { id: 1, name: "The Sunday Knit", category: "Knitwear", price: 28, size: "M", condition: "Very good", image: "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=900&q=85" },
-  { id: 2, name: "Soft Structure Blazer", category: "Outerwear", price: 45, size: "S", condition: "Excellent", image: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=85" },
-  { id: 3, name: "Everyday Linen Shirt", category: "Tops", price: 22, size: "M", condition: "Very good", image: "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=900&q=85" },
-  { id: 4, name: "The Occasion Dress", category: "Dresses", price: 38, size: "S", condition: "Excellent", image: "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?auto=format&fit=crop&w=900&q=85" },
-];
+type Product = { id: string; name: string; category: string; price: number; size: string; condition: string; description: string; image?: string; status: "available" | "sold" };
+const products: Product[] = []; // Add real store inventory here when product photos and prices are ready.
+const categories = ["All pieces", "Tops", "Bottoms", "Dresses", "Knitwear", "Outerwear", "Shoes", "Accessories"];
 
 export default function Home() {
-  const [saved, setSaved] = useState<number[]>([]);
-  const [filter, setFilter] = useState("All pieces");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All pieces");
+  const [sort, setSort] = useState("featured");
+  const [saved, setSaved] = useState<string[]>([]);
+  const [bag, setBag] = useState<string[]>([]);
+  const [panel, setPanel] = useState<"saved" | "bag" | null>(null);
   const [notice, setNotice] = useState("");
-  const visible = useMemo(() => filter === "All pieces" ? products : products.filter(p => p.category === filter), [filter]);
-  const add = (id: number) => { setSaved(c => c.includes(id) ? c : [...c, id]); setNotice("Find saved to your shortlist"); window.setTimeout(() => setNotice(""), 1800); };
+  const [formType, setFormType] = useState("General enquiry");
+  const [formSent, setFormSent] = useState(false);
+
+  const visible = useMemo(() => {
+    const result = products.filter(p => (category === "All pieces" || p.category === category) && (p.name + " " + p.category + " " + p.size).toLowerCase().includes(query.toLowerCase()));
+    if (sort === "price-low") result.sort((a,b) => a.price-b.price);
+    if (sort === "price-high") result.sort((a,b) => b.price-a.price);
+    return result;
+  }, [query, category, sort]);
+
+  const flash = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
+  const toggleSaved = (id: string) => setSaved(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
+  const addToBag = (id: string) => { setBag(current => [...current, id]); flash("Added to your bag."); };
 
   return <main>
-    <div className="announcement">PRE-LOVED, RE-LOVED · A more thoughtful way to find your next favourite</div>
-    <header className="header">
-      <a className="brand-logo" href="#home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
-      <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#collections">Collections</a><a href="#about">Our story</a><a href="#lookbook">Lookbook</a><a href="#contact">Contact</a></nav>
-      <button className="bag" onClick={() => setNotice(saved.length ? `${saved.length} pre-loved find(s) saved` : "Save a find you love to see it here.")}>Saved ({saved.length})</button>
+    <div className="announcement">PRE-LOVED, RE-LOVED <span>✳</span> A MORE THOUGHTFUL WAY TO FIND YOUR NEXT FAVOURITE</div>
+    <header className="site-header">
+      <a className="logo-link" href="#home" aria-label="Fate and Found home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
+      <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#collections">Collections</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="#lookbook">Lookbook</a><a href="#contact">Contact</a></nav>
+      <div className="header-actions"><button onClick={() => setPanel("saved")}>♡ <span>Saved ({saved.length})</span></button><button onClick={() => setPanel("bag")}>Bag ({bag.length})</button></div>
     </header>
+
     <section className="hero" id="home">
-      <div className="hero-copy"><p className="eyebrow">GOOD STYLE DESERVES ANOTHER CHAPTER</p><h1>Good things<br/><em>find their way.</em></h1><p className="hero-intro">A thoughtful collection of pre-loved pieces, ready for their next story. Discover one-off finds and give beautiful clothing a new life.</p><a className="button button-dark" href="#shop">Explore pre-loved <span>↗</span></a></div>
-      <div className="hero-image"><div className="hero-caption">PRE-LOVED PIECES. NEW STORIES. <span>01 / 04</span></div></div>
+      <div className="hero-copy"><p className="eyebrow">A LITTLE MORE LOVE FOR PRE-LOVED</p><h1>Good things<br/><em>find their way.</em></h1><p>Discover pre-loved clothing with a story to tell. Find something special, give it a new home, and make it yours.</p><a className="button dark-button" href="#shop">Explore the edit <span>↗</span></a><div className="hero-note">BRING · SWAP · LOVE</div></div>
+      <div className="hero-art"><div className="hero-art-inner"><img src="/fate-and-found/logo.svg" alt="Fate & Found brand emblem"/></div><span className="hero-side-note">PRE-LOVED PIECES. NEW STORIES.</span></div>
     </section>
-    <section className="ticker"><span>PRE-LOVED FINDS</span><i>✳</i><span>THOUGHTFUL SWAPS</span><i>✳</i><span>LESS WASTE, MORE STYLE</span><i>✳</i><span>PRE-LOVED FINDS</span></section>
-    <section className="section shop-section" id="shop">
-      <div className="section-heading"><div><p className="eyebrow">ONE-OFF FINDS, READY FOR A NEW HOME</p><h2>Find your <em>next favourite.</em></h2></div><a className="text-link" href="#contact">How to shop ↗</a></div>
-      <div className="filters">{["All pieces","Knitwear","Outerwear","Tops","Dresses"].map(f => <button key={f} className={filter===f?"active":""} onClick={()=>setFilter(f)}>{f}</button>)}</div>
-      <div className="products">{visible.map(p => <article className="product" key={p.id}><div className="product-image"><img src={p.image} alt={p.name}/><span className="tag">PRE-LOVED · {p.condition.toUpperCase()}</span><button className="quick-add" onClick={()=>add(p.id)}>♡ Save this find</button></div><div className="product-meta"><div><h3>{p.name}</h3><p>{p.category} · Size {p.size}</p></div><strong>${p.price.toFixed(2)}</strong></div></article>)}</div>
-      <p className="stock-note">Every piece is individually listed. Pre-loved items are one of a kind, so availability can change.</p>
+
+    <div className="marquee"><span>PRE-LOVED FINDS</span><b>✳</b><span>THOUGHTFUL SWAPS</span><b>✳</b><span>LESS WASTE, MORE STYLE</span><b>✳</b><span>PRE-LOVED FINDS</span></div>
+
+    <section className="shop-section section-wrap" id="shop">
+      <div className="section-title-row"><div><p className="eyebrow">THE CURRENT EDIT</p><h2>Find your <em>next favourite.</em></h2><p className="section-subtitle">One-off pieces, ready for another chapter.</p></div><span className="small-note">THE SHOP</span></div>
+      <div className="shop-tools"><label className="search-box"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search clothing, sizes and styles" aria-label="Search products"/></label><label className="sort-box">SORT BY <select value={sort} onChange={e=>setSort(e.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
+      <div className="category-tabs" aria-label="Filter products">{categories.map(c=><button key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+      {visible.length ? <div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><div className="product-photo">{p.image?<img src={p.image} alt={p.name}/>:<span>FATE & FOUND<br/>PRODUCT PHOTO</span>}<button className="heart" aria-label="Save item" onClick={()=>toggleSaved(p.id)}>{saved.includes(p.id)?"♥":"♡"}</button>{p.status==="sold"&&<span className="sold-label">SOLD</span>}</div><div className="product-info"><div><h3>{p.name}</h3><p>{p.category} · Size {p.size} · {p.condition}</p></div><strong>${p.price.toFixed(2)}</strong></div><p className="product-description">{p.description}</p>{p.status==="available"&&<button className="add-button" onClick={()=>addToBag(p.id)}>Add to bag</button>}</article>)}</div> : <div className="empty-shop"><div className="empty-mark">F&amp;F</div><p className="eyebrow">THE FIRST DROP IS ON ITS WAY</p><h3>Something lovely is<br/><em>being found.</em></h3><p>Our clothing photos and individual item details will be added when the store collection is ready. Check back soon for the first edit.</p><button className="text-button" onClick={()=>{setQuery("");setCategory("All pieces");}}>Clear filters ↗</button></div>}
     </section>
-    <section className="collections" id="collections"><div className="collection-photo"></div><div className="collection-copy"><p className="eyebrow">THE FATE & FOUND SWAP SHOP</p><h2>Bring. Swap.<br/><em>Love.</em></h2><p>Have clothing you no longer wear? Bring your pre-loved pieces, exchange items fairly through our swap system, and find something new to love.</p><a className="button button-outline" href="#contact">How swapping works ↗</a></div></section>
-    <section className="about section" id="about"><p className="eyebrow">A NOTE FROM US</p><h2>Good clothes deserve<br/><em>another life.</em></h2><p>Fate & Found is about the joy of finding something special while keeping clothing in circulation. We bring together pre-loved fashion, thoughtful op shopping and a community swap system — because style can be personal, affordable and more sustainable.</p><a className="text-link" href="#contact">Get in touch ↗</a></section>
-    <section className="lookbook" id="lookbook"><div className="lookbook-image"></div><div className="lookbook-copy"><p className="eyebrow">THE PRE-LOVED STYLE JOURNAL</p><h2>Wear it<br/><em>your way.</em></h2><p>Ideas for styling the pieces you find and making them your own.</p><a className="button button-dark" href="#shop">Explore the finds ↗</a></div></section>
-    <section className="newsletter"><p className="eyebrow">LETTERS FROM FATE & FOUND</p><h2>Good finds, <em>in your inbox.</em></h2><p>New arrivals, swap updates and little notes from our community.</p><form onSubmit={e=>{e.preventDefault();setNotice("Thank you for joining our list.");}}><input type="email" placeholder="Your email address" aria-label="Your email address" required/><button type="submit">Keep me posted ↗</button></form></section>
-    <footer id="contact"><div className="footer-top"><a className="brand-logo footer-logo" href="#home"><img src="/logo.svg" alt="Fate & Found"/></a><p>Bring what you no longer wear.<br/>Find something to love again.</p><div className="footer-links"><a href="#shop">Browse pre-loved</a><a href="#collections">How swapping works</a><a href="mailto:hello@fateandfound.com">Email us</a><a href="#contact">Instagram ↗</a></div></div><div className="footer-bottom"><span>© 2026 FATE & FOUND</span><span>PRE-LOVED · RE-LOVED</span><a href="#home">BACK TO TOP ↑</a></div></footer>
-    {notice && <div className="toast" role="status">{notice}</div>}
+
+    <section className="collection-feature" id="collections"><div className="collection-art"><div className="collection-frame"><span>FATE & FOUND</span><strong>THE<br/>PRE-LOVED<br/><i>EDIT</i></strong><small>ONE-OF-A-KIND FINDS</small></div></div><div className="collection-copy"><p className="eyebrow">A NEW WAY TO LOOK AT OLD FAVOURITES</p><h2>Style that<br/>comes <em>around.</em></h2><p>We believe the best wardrobe is one that keeps evolving. Explore individual pre-loved finds and give good clothing another chance to be loved.</p><a className="button outline-button" href="#shop">Discover the shop ↗</a></div></section>
+
+    <section className="swap-section section-wrap" id="swap"><div className="section-title-row"><div><p className="eyebrow">THE FATE & FOUND SWAP SHOP</p><h2>Bring. Swap. <em>Love.</em></h2><p className="section-subtitle">A simple cycle that keeps good clothing moving.</p></div></div><div className="swap-steps"><article><span>01</span><h3>Bring</h3><p>Bring in clean, wearable clothing that is ready for another person to enjoy.</p></article><article><span>02</span><h3>Swap</h3><p>Our swap process helps make exchanging pieces clear and fair. The exact acceptance and credit rules will be published before swaps open.</p></article><article><span>03</span><h3>Love</h3><p>Choose a pre-loved find, take it home, and give it a whole new story.</p></article></div><div className="swap-callout"><p>Interested in swapping?</p><a className="text-button" href="#contact" onClick={()=>setFormType("Clothing swap enquiry")}>Ask us about the swap shop ↗</a></div></section>
+
+    <section className="about-section" id="about"><p className="eyebrow">OUR LITTLE PHILOSOPHY</p><h2>Good clothes deserve<br/><em>another life.</em></h2><p>Fate & Found is a second-hand clothing and community swap concept built around finding value in what already exists. We want pre-loved fashion to feel considered, accessible and exciting — where every piece can find its next person.</p><div className="values"><span>THOUGHTFUL FINDS</span><span>COMMUNITY</span><span>STYLE WITH PURPOSE</span></div></section>
+
+    <section className="lookbook-section" id="lookbook"><div className="lookbook-art"><span>THE STYLE JOURNAL</span><strong>Wear it<br/><em>your way.</em></strong><small>INSPIRED BY PRE-LOVED</small></div><div className="lookbook-copy"><p className="eyebrow">THE FATE & FOUND LOOKBOOK</p><h2>Make it<br/><em>your own.</em></h2><p>Outfit inspiration, styling ideas and ways to bring pre-loved pieces into your everyday wardrobe. The lookbook will grow alongside our store collection.</p><a className="button outline-button" href="#shop">Explore the edit ↗</a></div></section>
+
+    <section className="faq-section section-wrap"><p className="eyebrow">A FEW THINGS YOU MIGHT WONDER</p><h2>Good to <em>know.</em></h2><div className="faq-list"><details><summary>What does pre-loved mean?</summary><p>Pre-loved clothing has been owned or worn before and is being offered a new home. Each listing will include its condition and relevant details.</p></details><details><summary>How does the swap shop work?</summary><p>Bring eligible clothing in clean, wearable condition. We will publish the accepted-item rules and swap-credit process before the swap service opens.</p></details><details><summary>Can I return an item?</summary><p>Our final returns, refunds and consumer-rights information will be published before sales begin. Your rights under New Zealand consumer law will still apply.</p></details><details><summary>Do you offer shipping or collection?</summary><p>Delivery and collection options, costs and timeframes will be confirmed before the shop opens.</p></details><details><summary>Are all items one of a kind?</summary><p>Most pre-loved pieces are individual items. Availability will be shown on each product listing once inventory is live.</p></details></div></section>
+
+    <section className="contact-section" id="contact"><div><p className="eyebrow">LET'S TALK PRE-LOVED</p><h2>Have a question?<br/><em>We're listening.</em></h2><p>For store, clothing or swap enquiries, use the contact form. The form design is in place; message delivery will be connected before public launch.</p><div className="contact-detail">FATE &amp; FOUND <span>PRE-LOVED · RE-LOVED</span></div></div><form className="contact-form" onSubmit={e=>{e.preventDefault();setFormSent(true);}}><label>WHAT IS THIS ABOUT?<select value={formType} onChange={e=>setFormType(e.target.value)}><option>General enquiry</option><option>Clothing swap enquiry</option><option>Shopping enquiry</option><option>Collaboration</option></select></label><label>YOUR NAME<input required placeholder="Your name"/></label><label>EMAIL ADDRESS<input type="email" required placeholder="you@example.com"/></label><label>YOUR MESSAGE<textarea required rows={4} placeholder="Write your message here..."/></label><button className="button dark-button" type="submit">Preview enquiry <span>↗</span></button>{formSent&&<p className="form-note" role="status">Your message form is ready, but it is not connected to an inbox yet. No message has been sent.</p>}</form></section>
+
+    <section className="newsletter-section"><p className="eyebrow">A LITTLE NOTE FROM US</p><h2>Good finds are<br/><em>worth sharing.</em></h2><p>Follow along for the first collection, swap updates and news from Fate &amp; Found.</p><a className="button outline-button" href="#contact" onClick={()=>setFormType("General enquiry")}>Keep in touch ↗</a></section>
+
+    <footer className="site-footer"><div className="footer-main"><img src="/fate-and-found/logo.svg" alt="Fate & Found logo"/><p>Pre-loved, re-loved,<br/>ready for a new story.</p><div className="footer-nav"><a href="#shop">Shop</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="#lookbook">Lookbook</a><a href="#contact">Contact</a></div></div><div className="footer-legal"><span>© 2026 FATE &amp; FOUND</span><span>SUSTAINABLE · COMMUNITY · STYLE</span><a href="#home">BACK TO TOP ↑</a></div></footer>
+
+    {panel&&<div className="drawer-backdrop" onClick={()=>setPanel(null)}><aside className="drawer" onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setPanel(null)}>×</button><p className="eyebrow">{panel==="saved"?"YOUR SHORTLIST":"YOUR SHOPPING BAG"}</p><h2>{panel==="saved"?"Saved finds":"Shopping bag"}</h2>{(panel==="saved"?saved:bag).length===0?<p className="drawer-empty">Nothing here just yet. Your favourites will appear here once the collection is live.</p>:<ul>{(panel==="saved"?saved:bag).map(id=>{const p=products.find(x=>x.id===id);return p?<li key={id}>{p.name} · ${p.price.toFixed(2)}</li>:null;})}</ul>}<p className="drawer-note">Online ordering and checkout will be enabled after the real inventory, delivery details and payment service are configured.</p></aside></div>}
+    {notice&&<div className="toast" role="status">{notice}</div>}
   </main>;
 }
