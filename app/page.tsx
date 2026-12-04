@@ -15,6 +15,7 @@ export default function Home() {
   const [sort, setSort] = useState("featured");
   const [saved, setSaved] = useState<string[]>([]);
   const [bag, setBag] = useState<string[]>([]);
+  const [bagLoaded, setBagLoaded] = useState(false);
   const [panel, setPanel] = useState<"saved" | "bag" | null>(null);
   const [notice, setNotice] = useState("");
   const [formType, setFormType] = useState("General enquiry");
@@ -34,24 +35,36 @@ export default function Home() {
     try {
       const storedSaved = JSON.parse(localStorage.getItem("ff-saved") || "[]");
       const storedViewed = JSON.parse(localStorage.getItem("ff-recently-viewed") || "[]");
+      const storedBag = JSON.parse(localStorage.getItem("ff-bag") || "[]");
       if (Array.isArray(storedSaved)) setSaved(storedSaved.filter((id): id is string => typeof id === "string"));
       if (Array.isArray(storedViewed)) setRecentlyViewed(storedViewed.filter((id): id is string => typeof id === "string"));
+      if (Array.isArray(storedBag)) setBag([...new Set(storedBag.filter((id): id is string => typeof id === "string"))]);
     } catch { /* Ignore invalid local browser storage. */ }
+    finally { setBagLoaded(true); }
   }, []);
 
   useEffect(() => { localStorage.setItem("ff-saved", JSON.stringify(saved)); }, [saved]);
   useEffect(() => { localStorage.setItem("ff-recently-viewed", JSON.stringify(recentlyViewed)); }, [recentlyViewed]);
+  useEffect(() => { if (bagLoaded) localStorage.setItem("ff-bag", JSON.stringify(bag)); }, [bag, bagLoaded]);
 
   const visible = useMemo(() => {
     const result = products.filter(p => (category === "All pieces" || p.category === category) && (p.name + " " + p.category + " " + p.size).toLowerCase().includes(query.toLowerCase()));
     if (sort === "price-low") result.sort((a,b) => a.price-b.price);
     if (sort === "price-high") result.sort((a,b) => b.price-a.price);
     return result;
-  }, [query, category, sort]);
+  }, [products, query, category, sort]);
 
   const flash = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
   const toggleSaved = (id: string) => setSaved(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
-  const addToBag = (id: string) => { setBag(current => [...current, id]); flash("Added to your bag."); };
+  const addToBag = (id: string) => {
+    const product = products.find(item => item.id === id);
+    if (!product || product.status !== "available") { flash("This piece is no longer available."); return; }
+    setBag(current => current.includes(id) ? current : [...current, id]);
+    flash(bag.includes(id) ? "This one-off piece is already in your bag." : "Added to your bag.");
+  };
+  const removeFromBag = (id: string) => setBag(current => current.filter(item => item !== id));
+  const bagProducts = bag.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
+  const bagTotal = bagProducts.reduce((total, product) => total + product.price, 0);
   const viewProduct = (product: Product) => {
     setSelectedProduct(product);
     setRecentlyViewed(current => [product.id, ...current.filter(id => id !== product.id)].slice(0, 8));
@@ -102,7 +115,7 @@ export default function Home() {
     <footer className="site-footer"><div className="footer-main"><img src="/fate-and-found/logo.svg" alt="Fate & Found logo"/><p>Pre-loved, re-loved,<br/>ready for a new story.</p><div className="footer-nav"><a href="#shop">Shop</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="#lookbook">Lookbook</a><a href="#contact">Contact</a></div><div className="footer-social"><span>FOLLOW ALONG</span><a href="https://www.instagram.com/f.atefound/" target="_blank" rel="noopener noreferrer">Instagram ↗</a><a href="https://www.facebook.com/profile.php?id=61592854718625" target="_blank" rel="noopener noreferrer">Facebook ↗</a></div></div><div className="footer-legal"><span>© 2026 FATE &amp; FOUND</span><span>SUSTAINABLE · COMMUNITY · STYLE</span><a href="#home">BACK TO TOP ↑</a></div></footer>
 
     {selectedProduct&&<div className="drawer-backdrop product-modal-backdrop" onClick={()=>setSelectedProduct(null)}><section className="product-modal" role="dialog" aria-modal="true" aria-label={`${selectedProduct.name} details`} onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setSelectedProduct(null)} aria-label="Close item details">×</button><div className="product-modal-image">{selectedProduct.image?<img src={selectedProduct.image} alt={selectedProduct.name}/>:<span>PRODUCT PHOTOS<br/>COMING SOON</span>}</div><div className="product-modal-copy"><p className="eyebrow">FATE &amp; FOUND · PRE-LOVED</p><h2>{selectedProduct.name}</h2><strong className="modal-price">${selectedProduct.price.toFixed(2)}</strong><p>{selectedProduct.description}</p><dl><div><dt>Category</dt><dd>{selectedProduct.category}</dd></div><div><dt>Size</dt><dd>{selectedProduct.size}</dd></div><div><dt>Condition</dt><dd>{selectedProduct.condition}</dd></div><div><dt>Availability</dt><dd>{selectedProduct.status==="sold"?"Sold":"Available"}</dd></div></dl><button className="text-button" onClick={()=>toggleSaved(selectedProduct.id)}>{saved.includes(selectedProduct.id)?"♥ Saved to wishlist":"♡ Save to wishlist"}</button>{selectedProduct.status==="available"&&<button className="button dark-button modal-add" onClick={()=>addToBag(selectedProduct.id)}>Add to bag ↗</button>}</div></section></div>}
-    {panel&&<div className="drawer-backdrop" onClick={()=>setPanel(null)}><aside className="drawer" onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setPanel(null)}>×</button><p className="eyebrow">{panel==="saved"?"YOUR SHORTLIST":"YOUR SHOPPING BAG"}</p><h2>{panel==="saved"?"Saved finds":"Shopping bag"}</h2>{(panel==="saved"?saved:bag).length===0?<p className="drawer-empty">Nothing here just yet. Your favourites will appear here once the collection is live.</p>:<ul>{(panel==="saved"?saved:bag).map(id=>{const p=products.find(x=>x.id===id);return p?<li key={id}>{p.name} · ${p.price.toFixed(2)}</li>:null;})}</ul>}<p className="drawer-note">Online ordering and checkout will be enabled after the real inventory, delivery details and payment service are configured.</p></aside></div>}
+    {panel&&<div className="drawer-backdrop" onClick={()=>setPanel(null)}><aside className="drawer" onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setPanel(null)}>×</button><p className="eyebrow">{panel==="saved"?"YOUR SHORTLIST":"YOUR SHOPPING BAG"}</p><h2>{panel==="saved"?"Saved finds":"Shopping bag"}</h2>{panel==="saved" ? (saved.length===0?<p className="drawer-empty">Nothing saved just yet. Tap the heart on a piece to keep it here.</p>:<ul className="drawer-items">{saved.map(id=>{const p=products.find(x=>x.id===id);return p?<li key={id}><span>{p.name} · ${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>toggleSaved(id)}>Remove</button></li>:null;})}</ul>) : (bagProducts.length===0?<p className="drawer-empty">Your bag is empty. Add an available piece from the shop to see it here.</p>:<><ul className="drawer-items">{bagProducts.map(p=><li key={p.id}><span><strong>{p.name}</strong><small>{p.category} · Size {p.size}</small>${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>removeFromBag(p.id)}>Remove</button></li>)}</ul><div className="bag-total"><span>Subtotal</span><strong>${bagTotal.toFixed(2)} NZD</strong></div><p className="drawer-note">Shipping and payment are not yet available. Your bag is saved in this browser, but no order has been placed.</p></>) }</aside></div>}
     {notice&&<div className="toast" role="status">{notice}</div>}
   </main>;
 }
