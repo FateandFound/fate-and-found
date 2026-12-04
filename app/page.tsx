@@ -19,7 +19,7 @@ export default function Home() {
   return <main>
     <div className="announcement">PRE-LOVED, RE-LOVED · A more thoughtful way to find your next favourite</div>
     <header className="header">
-      <a className="brand-logo" href="#home"><img src="/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
+      <a className="brand-logo" href="#home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
       <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#collections">Collections</a><a href="#about">Our story</a><a href="#lookbook">Lookbook</a><a href="#contact">Contact</a></nav>
       <button className="bag" onClick={() => setNotice(saved.length ? `${saved.length} pre-loved find(s) saved` : "Save a find you love to see it here.")}>Saved ({saved.length})</button>
     </header>
