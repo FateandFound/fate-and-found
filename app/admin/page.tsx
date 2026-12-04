@@ -28,17 +28,35 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!supabase) { setMessage("Supabase is not configured yet. Check the latest website deployment."); setSessionReady(true); return; }
-    supabase.auth.getSession().then(({data}) => {
-      setSignedIn(Boolean(data.session));
-      if (data.session) void loadProducts();
+    supabase.auth.getSession().then(async ({data}) => {
+      if (data.session) await verifyAdminAccess();
+      else setSignedIn(false);
       setSessionReady(true);
     });
     const {data: listener} = supabase.auth.onAuthStateChange((_event,session) => {
-      setSignedIn(Boolean(session));
-      if (session) void loadProducts(); else setProducts([]);
+      // Defer Supabase RPC work until after the auth callback releases its internal lock.
+      window.setTimeout(() => {
+        if (session) void verifyAdminAccess();
+        else { setSignedIn(false); setProducts([]); }
+      }, 0);
     });
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  async function verifyAdminAccess() {
+    if (!supabase) return false;
+    const {data, error} = await supabase.rpc("is_fate_found_admin");
+    const allowed = !error && data === true;
+    setSignedIn(allowed);
+    if (allowed) {
+      setMessage("");
+      await loadProducts();
+    } else {
+      setProducts([]);
+      setMessage(error ? "Could not verify admin permissions. Please try signing in again." : "This account is signed in but is not authorised to manage Fate & Found.");
+    }
+    return allowed;
+  }
 
   async function loadProducts() {
     if (!supabase) return;
@@ -50,9 +68,13 @@ export default function AdminPage() {
     event.preventDefault(); if (!supabase) return;
     setBusy(true); setMessage("");
     const {error} = await supabase.auth.signInWithPassword({email,password});
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setPassword("");
+      await verifyAdminAccess();
+    }
     setBusy(false);
-    if (error) setMessage(error.message);
-    else { setPassword(""); setSignedIn(true); await loadProducts(); }
   }
 
   async function sendRecovery() {
