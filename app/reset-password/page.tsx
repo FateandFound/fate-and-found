@@ -4,39 +4,34 @@ import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 export default function ResetPasswordPage() {
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("Checking your recovery link...");
   const [ready, setReady] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [updated, setUpdated] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
-      setMessage("The password reset service is not configured.");
+      setMessage("Password reset is not configured. Please contact the store administrator.");
+      setReady(true);
       return;
     }
 
-    const client = supabase;
     let active = true;
-
-    const checkSession = async () => {
-      const { data } = await client.auth.getSession();
-      if (!active) return;
-      if (data.session) {
-        setReady(true);
-        setMessage("Enter a new password for your admin account.");
-      } else {
-        setMessage("This recovery link is invalid or has expired. Request a new password recovery email.");
-      }
-    };
-
-    checkSession();
-
+    const client = supabase;
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      if (event === "PASSWORD_RECOVERY" || session) {
-        setReady(true);
-        setMessage("Enter a new password for your admin account.");
-      }
+      if (event === "PASSWORD_RECOVERY" || session) setHasSession(Boolean(session));
+      if (event === "SIGNED_OUT") setHasSession(false);
+      setReady(true);
+    });
+
+    client.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      setHasSession(Boolean(data.session) && !error);
+      setReady(true);
     });
 
     return () => {
@@ -45,60 +40,71 @@ export default function ResetPasswordPage() {
     };
   }, []);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
     if (password.length < 8) {
-      setMessage("Use a password with at least 8 characters.");
+      setMessage("Choose a password with at least 8 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setMessage("The passwords do not match. Check them and try again.");
       return;
     }
 
-    setSaving(true);
+    setBusy(true);
+    setMessage("");
     const { error } = await supabase.auth.updateUser({ password });
-    setSaving(false);
+    setBusy(false);
 
     if (error) {
       setMessage(error.message);
       return;
     }
 
+    setUpdated(true);
     setPassword("");
-    setReady(false);
-    setMessage("Your password has been updated. You can now sign in at the admin page.");
+    setConfirmPassword("");
+    setMessage("Your password has been updated. You can now sign in to your admin dashboard.");
   }
 
   return (
-    <main className="min-h-screen bg-[#fbf6f2] px-6 py-16 text-[#493b39]">
-      <section className="mx-auto max-w-md rounded-2xl bg-white p-8 shadow-sm">
-        <p className="text-xs uppercase tracking-[0.25em] text-[#a77d7c]">Fate & Found</p>
-        <h1 className="mt-3 font-serif text-3xl">Reset your password</h1>
-        <p className="mt-4 text-sm leading-6">{message}</p>
-        {ready && (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <label className="block text-sm">
-              New password
-              <input
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="mt-2 w-full rounded-lg border border-[#e7d8d4] px-3 py-3 outline-none focus:border-[#b98787]"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full rounded-lg bg-[#b98787] px-4 py-3 text-sm text-white disabled:opacity-60"
-            >
-              {saving ? "Updating..." : "Update password"}
-            </button>
-          </form>
+    <main className="admin-page">
+      <div className="admin-top">
+        <a href="/fate-and-found/admin/">← Back to admin</a>
+        <span>FATE &amp; FOUND · PASSWORD RESET</span>
+      </div>
+      <section className="admin-login">
+        <p className="eyebrow">ACCOUNT SECURITY</p>
+        <h1>Choose a new <em>password.</em></h1>
+        {!ready ? (
+          <p>Checking your password reset link…</p>
+        ) : updated ? (
+          <>
+            <p className="admin-message" role="status">{message}</p>
+            <a className="button dark-button" href="/fate-and-found/admin/">Return to admin sign in</a>
+          </>
+        ) : !hasSession ? (
+          <>
+            <p>This reset link is missing or has expired. Request a new password reset email from the admin sign-in page, then open the newest email.</p>
+            {message && <p className="admin-message" role="status">{message}</p>}
+            <a className="button dark-button" href="/fate-and-found/admin/">Back to admin sign in</a>
+          </>
+        ) : (
+          <>
+            <p>Enter your new password below. Use at least 8 characters.</p>
+            <form onSubmit={updatePassword}>
+              <label>New password
+                <input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} />
+              </label>
+              <label>Confirm new password
+                <input type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} />
+              </label>
+              <button className="button dark-button" disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
+            </form>
+            {message && <p className="admin-message" role="status">{message}</p>}
+          </>
         )}
-        <a href="/fate-and-found/admin/" className="mt-6 inline-block text-sm underline underline-offset-4">
-          Return to admin sign in
-        </a>
       </section>
     </main>
   );
