@@ -93,7 +93,7 @@ export default function Home() {
   const recentProducts = recentlyViewed.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
 
   const playlistId = siteSettings.youtube_playlist_url.match(/(?:list=)([A-Za-z0-9_-]+)/)?.[1] || "";
-  const youtubeId = (url:string) => url.match(/(?:youtube\\.com\\/(?:watch\\?v=|embed\\/|shorts\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})/)?.[1] || "";
+  const youtubeId = (url:string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)?.[1] || "";
 
   return <main className="site-shell" data-ff-theme={siteSettings.theme}>
     {siteSettings.sparkles_enabled && <div className="ff-sparkle-layer" aria-hidden="true"/>}
@@ -113,7 +113,8 @@ export default function Home() {
 
 
     {homepageVideos.length>0 && <section className="homepage-video-section section-wrap" id="model-films"><div className="section-title-row"><div><p className="eyebrow">FATE &amp; FOUND PRESENTS</p><h2>The faces of <em>the edit.</em></h2><p className="section-subtitle">Model films, campaign moments and a little style inspiration.</p></div><span className="small-note">MODEL FILMS</span></div><div className="homepage-video-grid">{homepageVideos.map(video=><article className="homepage-video-card" key={video.id}><div className="homepage-video-frame">{video.video_type==="youtube" && youtubeId(video.video_url) ? <iframe src={`https://www.youtube-nocookie.com/embed/${youtubeId(video.video_url)}?rel=0`} title={video.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen/> : <video src={video.video_url} controls playsInline preload="metadata"/>}</div><div><h3>{video.title}</h3>{video.caption&&<p>{video.caption}</p>}</div></article>)}</div></section>}
-\n    <section className="shop-section section-wrap" id="shop">
+
+    <section className="shop-section section-wrap" id="shop">
       <div className="section-title-row"><div><p className="eyebrow">THE CURRENT EDIT</p><h2>Find your <em>next favourite.</em></h2><p className="section-subtitle">One-off pieces, ready for another chapter.</p></div><span className="small-note">THE SHOP</span></div>
       <div className="shop-tools"><label className="search-box"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search clothing, sizes and styles" aria-label="Search products"/></label><label className="sort-box">SORT BY <select value={sort} onChange={e=>setSort(e.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
       <div className="category-tabs" aria-label="Filter products">{categories.map(c=><button key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c}</button>)}</div>
