@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseConfigError } from "@/lib/supabase";
 
 type Product = {
   id: string; name: string; description: string | null; price: number;
@@ -27,7 +27,7 @@ export default function AdminPage() {
   const [message,setMessage] = useState("");
 
   useEffect(() => {
-    if (!supabase) { setMessage("Supabase is not configured yet. Check the latest website deployment."); setSessionReady(true); return; }
+    if (!supabase) { setMessage(supabaseConfigError || "Supabase is not configured. Check the website connection settings."); setSessionReady(true); return; }
     supabase.auth.getSession().then(async ({data}) => {
       if (data.session) await verifyAdminAccess();
       else setSignedIn(false);
@@ -159,7 +159,7 @@ export default function AdminPage() {
   }
 
   if (!sessionReady) return <main className="admin-page"><p>Loading admin…</p></main>;
-  if (!supabase) return <main className="admin-page"><section className="admin-login"><h1>Admin setup</h1><p>{message}</p></section></main>;
+  if (!supabase) return <main className="admin-page"><section className="admin-login"><h1>Admin setup</h1><p>{supabaseConfigError || message}</p></section></main>;
 
   return <main className="admin-page">
     <div className="admin-top"><a href="/fate-and-found/">← Back to shop</a><span>FATE &amp; FOUND · ADMIN</span></div>
