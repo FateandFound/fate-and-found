@@ -27,12 +27,27 @@ export default function Home() {
   const [formSent, setFormSent] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
+  const [siteSettings,setSiteSettings] = useState({theme:"rose",sparkles_enabled:true,music_enabled:false,youtube_playlist_url:""});
+  const [homepageVideos,setHomepageVideos] = useState<Array<{id:string;title:string;caption:string|null;video_url:string;video_type:string}>>([]);
+  const [showMusic,setShowMusic] = useState(false);
+
 
   useEffect(() => {
     if (!supabase) { setProductsLoading(false); return; }
     supabase.from("products").select("id,name,category,price,size,brand,condition,description,images,stock_status").eq("is_published", true).order("created_at", { ascending: false }).then(({ data, error }) => {
       if (!error && data) setProducts(data.map((item) => ({ id: item.id, name: item.name, category: item.category, price: Number(item.price), size: item.size || "One size", brand: item.brand || "", condition: item.condition, description: item.description || "", images: item.images || [], image: item.images?.[0], status: item.stock_status })));
       setProductsLoading(false);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    Promise.all([
+      supabase.from("site_experience_settings").select("theme,sparkles_enabled,music_enabled,youtube_playlist_url").eq("id",1).maybeSingle(),
+      supabase.from("homepage_videos").select("id,title,caption,video_url,video_type").eq("is_published",true).order("display_order",{ascending:true}).order("created_at",{ascending:false})
+    ]).then(([settingsResult,videosResult]) => {
+      if (settingsResult.data) setSiteSettings({theme:settingsResult.data.theme||"rose",sparkles_enabled:settingsResult.data.sparkles_enabled!==false,music_enabled:settingsResult.data.music_enabled===true,youtube_playlist_url:settingsResult.data.youtube_playlist_url||""});
+      if (videosResult.data) setHomepageVideos(videosResult.data);
     });
   }, []);
 
@@ -77,7 +92,11 @@ export default function Home() {
   };
   const recentProducts = recentlyViewed.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
 
-  return <main>
+  const playlistId = siteSettings.youtube_playlist_url.match(/(?:list=)([A-Za-z0-9_-]+)/)?.[1] || "";
+  const youtubeId = (url:string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)?.[1] || "";
+
+  return <main className="site-shell" data-ff-theme={siteSettings.theme}>
+    {siteSettings.sparkles_enabled && <div className="ff-sparkle-layer" aria-hidden="true"/>}
     <div className="announcement">PRE-LOVED, RE-LOVED <span>✳</span> A MORE THOUGHTFUL WAY TO FIND YOUR NEXT FAVOURITE</div>
     <header className="site-header">
       <a className="logo-link" href="#home" aria-label="Fate and Found home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
@@ -91,6 +110,9 @@ export default function Home() {
     </section>
 
     <div className="marquee"><span>PRE-LOVED FINDS</span><b>✳</b><span>THOUGHTFUL SWAPS</span><b>✳</b><span>LESS WASTE, MORE STYLE</span><b>✳</b><span>PRE-LOVED FINDS</span></div>
+
+
+    {homepageVideos.length>0 && <section className="homepage-video-section section-wrap" id="model-films"><div className="section-title-row"><div><p className="eyebrow">FATE &amp; FOUND PRESENTS</p><h2>The faces of <em>the edit.</em></h2><p className="section-subtitle">Model films, campaign moments and a little style inspiration.</p></div><span className="small-note">MODEL FILMS</span></div><div className="homepage-video-grid">{homepageVideos.map(video=><article className="homepage-video-card" key={video.id}><div className="homepage-video-frame">{video.video_type==="youtube" && youtubeId(video.video_url) ? <iframe src={`https://www.youtube-nocookie.com/embed/${youtubeId(video.video_url)}?rel=0`} title={video.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen/> : <video src={video.video_url} controls playsInline preload="metadata"/>}</div><div><h3>{video.title}</h3>{video.caption&&<p>{video.caption}</p>}</div></article>)}</div></section>}
 
     <section className="shop-section section-wrap" id="shop">
       <div className="section-title-row"><div><p className="eyebrow">THE CURRENT EDIT</p><h2>Find your <em>next favourite.</em></h2><p className="section-subtitle">One-off pieces, ready for another chapter.</p></div><span className="small-note">THE SHOP</span></div>
@@ -129,6 +151,9 @@ export default function Home() {
 
     {selectedProduct&&<div className="drawer-backdrop product-modal-backdrop" onClick={()=>setSelectedProduct(null)}><section className="product-modal" role="dialog" aria-modal="true" aria-label={`${selectedProduct.name} details`} onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setSelectedProduct(null)} aria-label="Close item details">×</button><div className="product-modal-gallery"><div className="product-modal-image">{selectedProduct.images[galleryIndex]?<img src={selectedProduct.images[galleryIndex]} alt={`${selectedProduct.name} photo ${galleryIndex+1}`}/>:<span>PRODUCT PHOTOS<br/>COMING SOON</span>}</div>{selectedProduct.images.length>1&&<div className="product-gallery-thumbs" aria-label="More product photos">{selectedProduct.images.map((src,index)=><button type="button" key={src} className={galleryIndex===index?"active":""} onClick={()=>setGalleryIndex(index)} aria-label={`Show photo ${index+1}`}><img src={src} alt=""/></button>)}</div>}</div><div className="product-modal-copy"><p className="eyebrow">FATE &amp; FOUND · PRE-LOVED</p><h2>{selectedProduct.name}</h2><strong className="modal-price">${selectedProduct.price.toFixed(2)}</strong><p>{selectedProduct.description}</p><dl><div><dt>Category</dt><dd>{selectedProduct.category}</dd></div><div><dt>Size</dt><dd>{selectedProduct.size}</dd></div><div><dt>Brand</dt><dd>{selectedProduct.brand || "Not specified"}</dd></div><div><dt>Condition</dt><dd>{selectedProduct.condition}</dd></div><div><dt>Availability</dt><dd>{selectedProduct.status==="sold"?"Sold":"Available"}</dd></div></dl><button className="text-button" onClick={()=>toggleSaved(selectedProduct.id)}>{saved.includes(selectedProduct.id)?"♥ Saved to wishlist":"♡ Save to wishlist"}</button>{selectedProduct.status==="available"&&<button className="button dark-button modal-add" onClick={()=>addToBag(selectedProduct.id)}>Add to bag ↗</button>}</div></section></div>}
     {panel&&<div className="drawer-backdrop" onClick={()=>setPanel(null)}><aside className="drawer" onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setPanel(null)}>×</button><p className="eyebrow">{panel==="saved"?"YOUR SHORTLIST":"YOUR SHOPPING BAG"}</p><h2>{panel==="saved"?"Saved finds":"Shopping bag"}</h2>{panel==="saved" ? (saved.length===0?<p className="drawer-empty">Nothing saved just yet. Tap the heart on a piece to keep it here.</p>:<ul className="drawer-items">{saved.map(id=>{const p=products.find(x=>x.id===id);return p?<li key={id}><span>{p.name} · ${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>toggleSaved(id)}>Remove</button></li>:null;})}</ul>) : (bagProducts.length===0?<p className="drawer-empty">Your bag is empty. Add an available piece from the shop to see it here.</p>:<><ul className="drawer-items">{bagProducts.map(p=><li key={p.id}><span><strong>{p.name}</strong><small>{p.category} · Size {p.size}</small>${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>removeFromBag(p.id)}>Remove</button></li>)}</ul><div className="bag-total"><span>Subtotal</span><strong>${bagTotal.toFixed(2)} NZD</strong></div><p className="drawer-note">Shipping and payment are not yet available. Your bag is saved in this browser, but no order has been placed.</p></>) }</aside></div>}
+
+    {siteSettings.music_enabled && playlistId && <div className="ff-music-widget"><button type="button" className="ff-music-toggle" onClick={()=>setShowMusic(v=>!v)}>{showMusic?"Hide music player":"♪ Play Fate & Found radio"}</button>{showMusic&&<div className="ff-music-panel"><div className="ff-music-heading"><strong>Fate &amp; Found playlist</strong><button type="button" onClick={()=>setShowMusic(false)} aria-label="Close music player">×</button></div><iframe src={`https://www.youtube-nocookie.com/embed/videoseries?list=${playlistId}&amp;rel=0`} title="Fate & Found music playlist" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen/></div>}</div>}
+
     {notice&&<div className="toast" role="status">{notice}</div>}
   </main>;
 }
