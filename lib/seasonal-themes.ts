@@ -79,13 +79,7 @@ export function getAutomaticTheme(now: Date = new Date()): SeasonalTheme {
   const labour=fourthMonday(year,10);
   if(matches([key(labour)])) return "labour-day";
 
-  const christmas=utcDate(year,12,25),boxing=utcDate(year,12,26);
-  const christmasObserved=observedMonday(christmas);
-  const boxingObserved=observedMonday(boxing);
-  const christmasDates=[key(christmas),key(boxing)];
-  if(christmasObserved) christmasDates.push(key(christmasObserved));
-  if(boxingObserved) christmasDates.push(key(boxingObserved));
-  if(matches(christmasDates)) return "christmas";
+  if(matches(observedPairDates(year,12,25,26))) return "christmas";
 
   return "rose";
 }
