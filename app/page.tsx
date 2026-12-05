@@ -69,6 +69,13 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    const refreshTheme = () => setAutomaticTheme(getAutomaticTheme());
+    refreshTheme();
+    const timer = window.setInterval(refreshTheme, 60 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     try {
       const storedSaved = JSON.parse(localStorage.getItem("ff-saved") || "[]");
       const storedViewed = JSON.parse(localStorage.getItem("ff-recently-viewed") || "[]");
