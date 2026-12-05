@@ -157,7 +157,7 @@ export default function AdminPage() {
       {message && <p className="admin-message">{message}</p>}
     </section> : <div className="admin-content">
       <section className="admin-editor">
-        <div className="admin-heading"><div><p className="eyebrow">YOUR STORE, YOUR COLLECTION</p><h1>{editingId ? "Edit a piece" : "Add a new piece"}</h1></div><button className="text-button" onClick={signOut}>Sign out</button></div>
+        <div className="admin-heading"><div><p className="eyebrow">YOUR STORE, YOUR COLLECTION</p><h1>{editingId ? "Edit a piece" : "Add a new piece"}</h1></div><div className="admin-heading-actions"><a className="button outline-button" href="/fate-and-found/admin/style-archive/">The Style Archive ↗</a><button className="text-button" onClick={signOut}>Sign out</button></div></div>
         {message && <p className="admin-message" role="status">{message}</p>}
         <form className="admin-form" onSubmit={saveProduct}>
           <label>Product name<input required maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
