@@ -16,7 +16,7 @@ create table if not exists public.style_looks (
 alter table public.style_models enable row level security;
 alter table public.style_looks enable row level security;
 create policy "Admins manage style models" on public.style_models for all to authenticated using (public.is_fate_found_admin()) with check (public.is_fate_found_admin());
-create policy "Public read opted-in model profiles" on public.style_models for select to anon,authenticated using (show_public_profile=true);
+-- Model profiles and all measurements remain admin-only. No public SELECT policy is created.
 create policy "Admins manage style looks" on public.style_looks for all to authenticated using (public.is_fate_found_admin()) with check (public.is_fate_found_admin());
 create policy "Public read published style looks" on public.style_looks for select to anon,authenticated using (is_published=true);
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('style-archive','style-archive',true,52428800,array['image/jpeg','image/png','image/webp','video/mp4','video/webm']) on conflict(id) do update set public=true,file_size_limit=52428800,allowed_mime_types=excluded.allowed_mime_types;
