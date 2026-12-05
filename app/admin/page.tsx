@@ -25,6 +25,7 @@ export default function AdminDashboard(){
    <a href="/fate-and-found/admin/sellers-swaps/"><span>05 · COMMUNITY</span><strong>Sellers &amp; swaps <b>↗</b></strong><small>Track seller submissions, swap offers, item values and store credit.</small></a>
    <a href="/fate-and-found/admin/customers/"><span>06 · RELATIONSHIPS</span><strong>Customers <b>↗</b></strong><small>View customer details, repeat orders and purchase history.</small></a>
    <a href="/fate-and-found/admin/reviews/"><span>07 · CUSTOMER EXPERIENCE</span><strong>Reviews &amp; ratings <b>↗</b></strong><small>Moderate customer feedback before it appears on product pages.</small></a>
+   <a href="/fate-and-found/admin/returns/"><span>08 · CUSTOMER CARE</span><strong>Returns &amp; refunds <b>↗</b></strong><small>Review customer return requests and record decisions.</small></a>
    <a href="/fate-and-found/admin/products/"><span>07 · CATALOGUE</span><strong>Products <b>↗</b></strong><small>Add clothing, update prices, photos and availability.</small></a>
    <a href="/fate-and-found/admin/style-archive/"><span>09 · EDITORIAL</span><strong>Style Archive <b>↗</b></strong><small>Manage model profiles, campaigns and looks.</small></a>
    <a href="/fate-and-found/admin/experience/"><span>10 · WEBSITE</span><strong>Homepage &amp; theme <b>↗</b></strong><small>Change the appearance, music and homepage films.</small></a>
