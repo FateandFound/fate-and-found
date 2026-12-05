@@ -35,9 +35,10 @@ export default function Home() {
 
   useEffect(() => {
     if (!supabase) { setProductsLoading(false); setProductsLoadError(true); return; }
+    const client = supabase;
     const loadProducts = async () => {
       try {
-        const { data, error } = await supabase.from("products").select("id,name,category,price,size,brand,condition,description,images,stock_status").eq("is_published", true).order("created_at", { ascending: false }).abortSignal(AbortSignal.timeout(12000));
+        const { data, error } = await client.from("products").select("id,name,category,price,size,brand,condition,description,images,stock_status").eq("is_published", true).order("created_at", { ascending: false }).abortSignal(AbortSignal.timeout(12000));
         if (error) { setProductsLoadError(true); return; }
         if (data) setProducts(data.map((item) => ({ id: item.id, name: item.name, category: item.category, price: Number(item.price), size: item.size || "One size", brand: item.brand || "", condition: item.condition, description: item.description || "", images: item.images || [], image: item.images?.[0], status: item.stock_status })));
       } catch {
