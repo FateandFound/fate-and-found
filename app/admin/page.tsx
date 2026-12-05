@@ -27,26 +27,15 @@ export default function AdminPage() {
   const [message,setMessage] = useState("");
 
   useEffect(() => {
-    if (!supabase) { setMessage("Supabase is not configured. The admin dashboard needs its website connection settings before it can load."); setSessionReady(true); return; }
-    let active = true;
-    const timeoutId = window.setTimeout(() => {
-      if (active) {
-        setMessage("The admin connection is taking too long. Check your internet connection and Supabase project status, then refresh this page.");
-        setSessionReady(true);
-      }
-    }, 12000);
-    supabase.auth.getSession().then(async ({data, error}) => {
-      if (!active) return;
-      if (error) throw error;
+    if (!supabase) { setMessage("Supabase is not configured yet. Check the latest website deployment."); setSessionReady(true); return; }
+    supabase.auth.getSession().then(async ({data}) => {
       if (data.session) await verifyAdminAccess();
       else setSignedIn(false);
-      if (active) setSessionReady(true);
-    }).catch(() => {
-      if (active) {
-        setMessage("The admin dashboard could not connect to Supabase. Check your internet connection and project status, then refresh.");
-        setSessionReady(true);
-      }
-    }).finally(() => window.clearTimeout(timeoutId));
+      setSessionReady(true);
+    }).catch((error: unknown) => {
+      setMessage(error instanceof Error ? error.message : "Could not restore your admin session. Refresh and try again.");
+      setSessionReady(true);
+    });
     const {data: listener} = supabase.auth.onAuthStateChange((_event,session) => {
       // Defer Supabase RPC work until after the auth callback releases its internal lock.
       window.setTimeout(() => {
@@ -54,22 +43,31 @@ export default function AdminPage() {
         else { setSignedIn(false); setProducts([]); }
       }, 0);
     });
-    return () => { active = false; window.clearTimeout(timeoutId); listener.subscription.unsubscribe(); };
+    return () => listener.subscription.unsubscribe();
   }, []);
 
   async function verifyAdminAccess() {
     if (!supabase) return false;
-    const {data, error} = await supabase.rpc("is_fate_found_admin");
-    const allowed = !error && data === true;
-    setSignedIn(allowed);
-    if (allowed) {
-      setMessage("");
-      await loadProducts();
-    } else {
+    try {
+      const {data, error} = await supabase.rpc("is_fate_found_admin");
+      if (error) throw error;
+      const allowed = data === true;
+      setSignedIn(allowed);
+      if (allowed) {
+        setMessage("");
+        await loadProducts();
+      } else {
+        setProducts([]);
+        setMessage("This account is signed in but is not authorised to manage Fate & Found.");
+      }
+      return allowed;
+    } catch (error) {
+      setSignedIn(false);
       setProducts([]);
-      setMessage(error ? "Could not verify admin permissions. Please try signing in again." : "This account is signed in but is not authorised to manage Fate & Found.");
+      const detail = error instanceof Error ? error.message : "Unknown permission-check error";
+      setMessage(`Admin permission check failed: ${detail}`);
+      return false;
     }
-    return allowed;
   }
 
   async function loadProducts() {
