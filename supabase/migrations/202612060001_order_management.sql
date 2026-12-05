@@ -79,9 +79,10 @@ declare
 begin
  if length(trim(coalesce(p_customer_name,''))) not between 2 and 120 then raise exception 'Enter your full name.'; end if;
  if length(trim(coalesce(p_customer_email,''))) not between 5 and 254 or position('@' in p_customer_email)=0 then raise exception 'Enter a valid email address.'; end if;
- if p_fulfilment_method not in ('pickup','shipping') then raise exception 'Choose a valid fulfilment method.'; end if;
+ if p_fulfilment_method is null or p_fulfilment_method not in ('pickup','shipping') then raise exception 'Choose a valid fulfilment method.'; end if;
  if p_fulfilment_method='shipping' and (p_shipping_address is null or jsonb_typeof(p_shipping_address)<>'object') then raise exception 'A delivery address is required.'; end if;
- if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items) not between 1 and 30 then raise exception 'Your bag is empty or contains too many items.'; end if;
+ if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then raise exception 'Your bag is empty or contains invalid items.'; end if;
+ if jsonb_array_length(p_items) not between 1 and 30 then raise exception 'Your bag is empty or contains too many items.'; end if;
  if exists(select 1 from jsonb_array_elements(p_items) e group by e.value->>'product_id' having count(*)>1) then raise exception 'Your bag contains a duplicate item.'; end if;
  for v_item in select value from jsonb_array_elements(p_items) loop
   if (v_item->>'quantity') is distinct from '1' then raise exception 'Each pre-loved item can only be ordered once.'; end if;
