@@ -215,3 +215,78 @@
 .seasonal-theme-preview[data-ff-theme="matariki"]{background:#f1f3f8;color:#202d48;border-color:#d3d9e5}
 .seasonal-theme-preview[data-ff-theme="labour-day"]{background:#f5f7ef;color:#344337;border-color:#dce4d3}
 .seasonal-theme-preview[data-ff-theme="christmas"]{background:#f8f4ed;color:#343b32;border-color:#e1d9c9}
+
+/* Christmas theme: candy canes, glass ornaments and soft festive sparkle */
+.site-shell[data-ff-theme="christmas"] .hero-art{
+  background-color:#f3e6dc;
+  background-image:
+    radial-gradient(circle at 78% 25%,#b92f38 0 17px,#f4dcae 18px 21px,#ffffff 22px 24px,transparent 25px),
+    radial-gradient(circle at 88% 52%,#d8b45e 0 14px,#fff0c9 15px 17px,#ffffff 18px 20px,transparent 21px),
+    radial-gradient(circle at 67% 76%,#315b45 0 18px,#e9d6ae 19px 21px,#ffffff 22px 24px,transparent 25px),
+    radial-gradient(circle at 20% 72%,#c23b42 0 11px,#f5dfb8 12px 14px,#ffffff 15px 17px,transparent 18px),
+    radial-gradient(circle at 15% 20%,#ffffff 0 1px,transparent 2px),
+    radial-gradient(circle at 34% 15%,#ffffff 0 1.5px,transparent 2.5px),
+    radial-gradient(circle at 72% 12%,#ffffff 0 1px,transparent 2px),
+    radial-gradient(circle at 92% 80%,#ffffff 0 1.5px,transparent 2.5px),
+    linear-gradient(145deg,#ead0c4,#f8eee4 55%,#d7b5a6);
+}
+.site-shell[data-ff-theme="christmas"] .hero-art:before{
+  content:"";
+  position:absolute;
+  z-index:2;
+  left:11%;
+  top:19%;
+  width:78px;
+  height:190px;
+  border:0;
+  border-radius:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 200'%3E%3Cpath d='M34 184V70C34 -4 112 -4 112 60C112 92 88 108 58 108' fill='none' stroke='%23fffdf7' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M34 184V70C34 -4 112 -4 112 60C112 92 88 108 58 108' fill='none' stroke='%23c93640' stroke-width='20' stroke-linecap='butt' stroke-dasharray='15 17'/%3E%3C/svg%3E");
+  background-size:contain;
+  background-repeat:no-repeat;
+  transform:rotate(-13deg);
+  filter:drop-shadow(0 8px 7px #5a272833);
+}
+.site-shell[data-ff-theme="christmas"] .hero-art:after{
+  content:"✦  ✧  ✦";
+  position:absolute;
+  inset:9% 7% auto auto;
+  width:auto;
+  height:auto;
+  border:0;
+  border-radius:0;
+  color:#fff8dc;
+  font:28px 'Playfair Display',serif;
+  letter-spacing:.55em;
+  text-shadow:0 0 7px #fff,0 0 17px #e7c477,0 2px 5px #8c5a3b66;
+  pointer-events:none;
+}
+.site-shell[data-ff-theme="christmas"] .announcement{
+  border-bottom:4px solid transparent;
+  border-image:repeating-linear-gradient(90deg,#b72f39 0 13px,#fffaf0 13px 26px) 4;
+}
+.site-shell[data-ff-theme="christmas"] .marquee{
+  background-image:repeating-linear-gradient(135deg,#27483a 0 14px,#315b45 14px 28px);
+  border-top:1px solid #d9bc83;
+  border-bottom:1px solid #d9bc83;
+}
+.site-shell[data-ff-theme="christmas"] .hero h1 em,
+.site-shell[data-ff-theme="christmas"] h2 em{
+  color:#a9363d;
+}
+.site-shell[data-ff-theme="christmas"] .hero-note,
+.site-shell[data-ff-theme="christmas"] .eyebrow{
+  color:#a04443;
+}
+@media(max-width:600px){
+  .site-shell[data-ff-theme="christmas"] .hero-art:before{
+    left:7%;
+    top:17%;
+    width:58px;
+    height:145px;
+  }
+  .site-shell[data-ff-theme="christmas"] .hero-art:after{
+    font-size:21px;
+    letter-spacing:.35em;
+  }
+}
+
