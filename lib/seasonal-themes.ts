@@ -40,13 +40,16 @@ function fourthMonday(year:number,month:number):Date {
 }
 function observedPairDates(year:number,month:number,firstDay:number,secondDay:number):string[] {
   const first=utcDate(year,month,firstDay),second=utcDate(year,month,secondDay);
-  const firstObserved=observedMonday(first),secondObserved=observedMonday(second);
+  const firstWeekday=first.getUTCDay(),secondWeekday=second.getUTCDay();
   const dates=[key(first),key(second)];
-  if(firstObserved) dates.push(key(firstObserved));
-  if(secondObserved) {
-    // Consecutive holiday pairs are observed on consecutive weekdays.
-    const pairedWeekend=first.getUTCDay()===6||first.getUTCDay()===0;
-    dates.push(key(pairedWeekend?addDays(firstObserved||secondObserved,1):secondObserved));
+  if(firstWeekday===6) {
+    dates.push(key(addDays(first,2)),key(addDays(first,3)));
+  } else if(firstWeekday===0) {
+    // When the first holiday falls Sunday and the second falls Monday,
+    // the first holiday is observed Tuesday.
+    dates.push(key(addDays(second,1)));
+  } else if(secondWeekday===6||secondWeekday===0) {
+    dates.push(key(addDays(second,secondWeekday===6?2:1)));
   }
   return dates;
 }
