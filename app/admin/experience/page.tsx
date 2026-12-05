@@ -1,7 +1,8 @@
 "use client";
 import {FormEvent,useEffect,useState} from "react";
 import {supabase} from "@/lib/supabase";
-import {getAutomaticTheme,seasonalThemeLabels,SeasonalTheme} from "@/lib/seasonal-themes";
+import {getAutomaticTheme,seasonalThemeLabels} from "@/lib/seasonal-themes";
+import type {SeasonalTheme} from "@/lib/seasonal-themes";
 type Video={id:string;title:string;caption:string|null;video_url:string;video_type:"youtube"|"file";is_published:boolean;display_order:number};
 export default function ExperienceAdmin(){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
