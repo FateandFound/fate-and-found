@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getAutomaticTheme } from "@/lib/seasonal-themes";
 
 type Product = { id: string; name: string; category: string; price: number; size: string; brand: string; condition: string; description: string; images: string[]; image?: string; status: "available" | "reserved" | "sold" };
 
@@ -34,6 +35,7 @@ export default function Home() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
   const [siteSettings,setSiteSettings] = useState({theme:"rose",sparkles_enabled:true,music_enabled:false,youtube_playlist_url:""});
+  const [automaticTheme,setAutomaticTheme] = useState("rose");
   const [homepageVideos,setHomepageVideos] = useState<Array<{id:string;title:string;caption:string|null;video_url:string;video_type:string}>>([]);
   const [showMusic,setShowMusic] = useState(false);
 
@@ -161,7 +163,7 @@ export default function Home() {
   const playlistId = siteSettings.youtube_playlist_url.match(/(?:list=)([A-Za-z0-9_-]+)/)?.[1] || "";
   const youtubeId = (url:string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)?.[1] || "";
 
-  return <main className="site-shell" data-ff-theme={siteSettings.theme}>
+  return <main className="site-shell" data-ff-theme={siteSettings.theme === "auto" ? automaticTheme : siteSettings.theme}>
     {siteSettings.sparkles_enabled && <div className="ff-sparkle-layer" aria-hidden="true"/>}
     <div className="announcement">PRE-LOVED, RE-LOVED <span>✳</span> A MORE THOUGHTFUL WAY TO FIND YOUR NEXT FAVOURITE</div>
     <header className="site-header">
