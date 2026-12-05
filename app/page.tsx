@@ -92,7 +92,11 @@ export default function Home() {
   };
   const recentProducts = recentlyViewed.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
 
-  const playlistId = siteSettings.youtube_playlist_url.match(/(?:list=)([A-Za-z0-9_-]+)/)?.[1] || "";\n  const youtubeId = (url:string) => url.match(/(?:youtube\\.com\\/(?:watch\\?v=|embed\\/|shorts\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})/)?.[1] || "";\n\n  return <main className="site-shell" data-ff-theme={siteSettings.theme}>\n    {siteSettings.sparkles_enabled && <div className="ff-sparkle-layer" aria-hidden="true"/>}
+  const playlistId = siteSettings.youtube_playlist_url.match(/(?:list=)([A-Za-z0-9_-]+)/)?.[1] || "";
+  const youtubeId = (url:string) => url.match(/(?:youtube\\.com\\/(?:watch\\?v=|embed\\/|shorts\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})/)?.[1] || "";
+
+  return <main className="site-shell" data-ff-theme={siteSettings.theme}>
+    {siteSettings.sparkles_enabled && <div className="ff-sparkle-layer" aria-hidden="true"/>}
     <div className="announcement">PRE-LOVED, RE-LOVED <span>✳</span> A MORE THOUGHTFUL WAY TO FIND YOUR NEXT FAVOURITE</div>
     <header className="site-header">
       <a className="logo-link" href="#home" aria-label="Fate and Found home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
