@@ -20,6 +20,7 @@ export default function AdminDashboard(){
   <section className="admin-section-block"><div className="admin-section-heading"><p className="eyebrow">STORE MANAGEMENT</p><h2>What would you like to do?</h2></div><div className="admin-nav-grid">
    <a href="/fate-and-found/admin/orders/"><span>01 · SALES</span><strong>Orders <b>↗</b></strong><small>Review customer orders, payments and fulfilment.</small></a>
    <a href="/fate-and-found/admin/intake/"><span>02 · STOCK OPERATIONS</span><strong>Clothing intake <b>↗</b></strong><small>Record incoming pieces, condition checks and preparation.</small></a>
+   <a href="/fate-and-found/admin/sellers-swaps/"><span>03 · COMMUNITY</span><strong>Sellers &amp; swaps <b>↗</b></strong><small>Track seller submissions, swap offers, item values and store credit.</small></a>
    <a href="/fate-and-found/admin/customers/"><span>02 · RELATIONSHIPS</span><strong>Customers <b>↗</b></strong><small>View customer details, repeat orders and purchase history.</small></a>
    <a href="/fate-and-found/admin/products/"><span>04 · CATALOGUE</span><strong>Products <b>↗</b></strong><small>Add clothing, update prices, photos and availability.</small></a>
    <a href="/fate-and-found/admin/style-archive/"><span>05 · EDITORIAL</span><strong>Style Archive <b>↗</b></strong><small>Manage model profiles, campaigns and looks.</small></a>
