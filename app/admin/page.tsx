@@ -27,12 +27,26 @@ export default function AdminPage() {
   const [message,setMessage] = useState("");
 
   useEffect(() => {
-    if (!supabase) { setMessage("Supabase is not configured yet. Check the latest website deployment."); setSessionReady(true); return; }
-    supabase.auth.getSession().then(async ({data}) => {
+    if (!supabase) { setMessage("Supabase is not configured. The admin dashboard needs its website connection settings before it can load."); setSessionReady(true); return; }
+    let active = true;
+    const timeoutId = window.setTimeout(() => {
+      if (active) {
+        setMessage("The admin connection is taking too long. Check your internet connection and Supabase project status, then refresh this page.");
+        setSessionReady(true);
+      }
+    }, 12000);
+    supabase.auth.getSession().then(async ({data, error}) => {
+      if (!active) return;
+      if (error) throw error;
       if (data.session) await verifyAdminAccess();
       else setSignedIn(false);
-      setSessionReady(true);
-    });
+      if (active) setSessionReady(true);
+    }).catch(() => {
+      if (active) {
+        setMessage("The admin dashboard could not connect to Supabase. Check your internet connection and project status, then refresh.");
+        setSessionReady(true);
+      }
+    }).finally(() => window.clearTimeout(timeoutId));
     const {data: listener} = supabase.auth.onAuthStateChange((_event,session) => {
       // Defer Supabase RPC work until after the auth callback releases its internal lock.
       window.setTimeout(() => {
@@ -40,7 +54,7 @@ export default function AdminPage() {
         else { setSignedIn(false); setProducts([]); }
       }, 0);
     });
-    return () => listener.subscription.unsubscribe();
+    return () => { active = false; window.clearTimeout(timeoutId); listener.subscription.unsubscribe(); };
   }, []);
 
   async function verifyAdminAccess() {
