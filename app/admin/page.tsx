@@ -28,6 +28,7 @@ export default function AdminDashboard(){
    <a href="/fate-and-found/admin/returns/"><span>08 · CUSTOMER CARE</span><strong>Returns &amp; refunds <b>↗</b></strong><small>Review customer return requests and record decisions.</small></a>
    <a href="/fate-and-found/admin/products/"><span>07 · CATALOGUE</span><strong>Products <b>↗</b></strong><small>Add clothing, update prices, photos and availability.</small></a>
    <a href="/fate-and-found/admin/style-archive/"><span>09 · EDITORIAL</span><strong>Style Archive <b>↗</b></strong><small>Manage model profiles, campaigns and looks.</small></a>
+   <a href="/fate-and-found/admin/guides/"><span>09 · CUSTOMER EXPERIENCE</span><strong>Shopping Guides <b>↗</b></strong><small>Edit the public size guide and product condition descriptions.</small></a>
    <a href="/fate-and-found/admin/experience/"><span>10 · WEBSITE</span><strong>Homepage &amp; theme <b>↗</b></strong><small>Change the appearance, music and homepage films.</small></a>
   </div></section><p className="admin-dashboard-foot">FATE &amp; FOUND · PRIVATE ADMINISTRATION</p>
  </main>;
