@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type Product = { id: string; name: string; category: string; price: number; size: string; brand: string; condition: string; description: string; images: string[]; image?: string; status: "available" | "reserved" | "sold" };
@@ -23,6 +23,11 @@ export default function Home() {
   const [bag, setBag] = useState<string[]>([]);
   const [bagLoaded, setBagLoaded] = useState(false);
   const [panel, setPanel] = useState<"saved" | "bag" | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [checkoutOrderNumber, setCheckoutOrderNumber] = useState("");
+  const [checkoutForm, setCheckoutForm] = useState({ customer_name: "", customer_email: "", customer_phone: "", fulfilment_method: "pickup" as "pickup" | "shipping", address_line1: "", suburb: "", city: "", postcode: "", customer_note: "" });
   const [notice, setNotice] = useState("");
   const [formType, setFormType] = useState("General enquiry");
   const [formSent, setFormSent] = useState(false);
@@ -95,6 +100,57 @@ export default function Home() {
   const removeFromBag = (id: string) => setBag(current => current.filter(item => item !== id));
   const bagProducts = bag.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
   const bagTotal = bagProducts.reduce((total, product) => total + product.price, 0);
+
+  async function submitCheckout(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setCheckoutError("The store is not connected right now. Please try again later."); return; }
+    if (bagProducts.length === 0) { setCheckoutError("Your bag is empty. Add an available piece before checking out."); return; }
+    setCheckoutBusy(true);
+    setCheckoutError("");
+    try {
+      const shippingAddress = checkoutForm.fulfilment_method === "shipping" ? {
+        address_line1: checkoutForm.address_line1.trim(),
+        suburb: checkoutForm.suburb.trim(),
+        city: checkoutForm.city.trim(),
+        postcode: checkoutForm.postcode.trim(),
+        country: "New Zealand",
+      } : null;
+      const { data, error } = await supabase.functions.invoke("create-order", {
+        body: {
+          customer_name: checkoutForm.customer_name.trim(),
+          customer_email: checkoutForm.customer_email.trim(),
+          customer_phone: checkoutForm.customer_phone.trim() || null,
+          fulfilment_method: checkoutForm.fulfilment_method,
+          shipping_address: shippingAddress,
+          customer_note: checkoutForm.customer_note.trim() || null,
+          items: bagProducts.map(product => ({ product_id: product.id, quantity: 1 })),
+        },
+      });
+      if (error) {
+        let detail = error.message || "The order could not be submitted.";
+        try {
+          const response = (error as { context?: Response }).context;
+          if (response) {
+            const body = await response.clone().json();
+            if (typeof body.error === "string") detail = body.error;
+          }
+        } catch { /* Keep the original function error. */ }
+        throw new Error(detail);
+      }
+      const orderNumber = data?.order?.order_number;
+      if (!orderNumber) throw new Error("The order service did not return an order number. Please contact us before trying again.");
+      setCheckoutOrderNumber(orderNumber);
+      const orderedIds = bagProducts.map(product => product.id);
+      setProducts(current => current.map(product => orderedIds.includes(product.id) ? { ...product, status: "reserved" } : product));
+      setBag([]);
+      setCheckoutOpen(false);
+    } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : "We could not submit your order. Please try again.");
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
+
   const viewProduct = (product: Product) => {
     setSelectedProduct(product);
     setGalleryIndex(0);
@@ -160,7 +216,7 @@ export default function Home() {
     <footer className="site-footer"><div className="footer-main"><img src="/fate-and-found/logo.svg" alt="Fate & Found logo"/><p>Pre-loved, re-loved,<br/>ready for a new story.</p><div className="footer-nav"><a href="#shop">Shop</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="/fate-and-found/style-archive/">The Style Archive</a><a href="#contact">Contact</a></div><div className="footer-social"><span>FOLLOW ALONG</span><a href="https://www.instagram.com/f.atefound/" target="_blank" rel="noopener noreferrer">Instagram ↗</a><a href="https://www.facebook.com/profile.php?id=61592854718625" target="_blank" rel="noopener noreferrer">Facebook ↗</a></div></div><div className="footer-legal"><span>© 2026 FATE &amp; FOUND</span><span>SUSTAINABLE · COMMUNITY · STYLE</span><a href="#home">BACK TO TOP ↑</a></div></footer>
 
     {selectedProduct&&<div className="drawer-backdrop product-modal-backdrop" onClick={()=>setSelectedProduct(null)}><section className="product-modal" role="dialog" aria-modal="true" aria-label={`${selectedProduct.name} details`} onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setSelectedProduct(null)} aria-label="Close item details">×</button><div className="product-modal-gallery"><div className="product-modal-image">{selectedProduct.images[galleryIndex]?<img src={selectedProduct.images[galleryIndex]} alt={`${selectedProduct.name} photo ${galleryIndex+1}`}/>:<span>PRODUCT PHOTOS<br/>COMING SOON</span>}</div>{selectedProduct.images.length>1&&<div className="product-gallery-thumbs" aria-label="More product photos">{selectedProduct.images.map((src,index)=><button type="button" key={src} className={galleryIndex===index?"active":""} onClick={()=>setGalleryIndex(index)} aria-label={`Show photo ${index+1}`}><img src={src} alt=""/></button>)}</div>}</div><div className="product-modal-copy"><p className="eyebrow">FATE &amp; FOUND · PRE-LOVED</p><h2>{selectedProduct.name}</h2><strong className="modal-price">${selectedProduct.price.toFixed(2)}</strong><p>{selectedProduct.description}</p><dl><div><dt>Category</dt><dd>{selectedProduct.category}</dd></div><div><dt>Size</dt><dd>{selectedProduct.size}</dd></div><div><dt>Brand</dt><dd>{selectedProduct.brand || "Not specified"}</dd></div><div><dt>Condition</dt><dd>{selectedProduct.condition}</dd></div><div><dt>Availability</dt><dd>{selectedProduct.status==="sold"?"Sold":"Available"}</dd></div></dl><button className="text-button" onClick={()=>toggleSaved(selectedProduct.id)}>{saved.includes(selectedProduct.id)?"♥ Saved to wishlist":"♡ Save to wishlist"}</button>{selectedProduct.status==="available"&&<button className="button dark-button modal-add" onClick={()=>addToBag(selectedProduct.id)}>Add to bag ↗</button>}</div></section></div>}
-    {panel&&<div className="drawer-backdrop" onClick={()=>setPanel(null)}><aside className="drawer" onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setPanel(null)}>×</button><p className="eyebrow">{panel==="saved"?"YOUR SHORTLIST":"YOUR SHOPPING BAG"}</p><h2>{panel==="saved"?"Saved finds":"Shopping bag"}</h2>{panel==="saved" ? (saved.length===0?<p className="drawer-empty">Nothing saved just yet. Tap the heart on a piece to keep it here.</p>:<ul className="drawer-items">{saved.map(id=>{const p=products.find(x=>x.id===id);return p?<li key={id}><span>{p.name} · ${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>toggleSaved(id)}>Remove</button></li>:null;})}</ul>) : (bagProducts.length===0?<p className="drawer-empty">Your bag is empty. Add an available piece from the shop to see it here.</p>:<><ul className="drawer-items">{bagProducts.map(p=><li key={p.id}><span><strong>{p.name}</strong><small>{p.category} · Size {p.size}</small>${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>removeFromBag(p.id)}>Remove</button></li>)}</ul><div className="bag-total"><span>Subtotal</span><strong>${bagTotal.toFixed(2)} NZD</strong></div><p className="drawer-note">Shipping and payment are not yet available. Your bag is saved in this browser, but no order has been placed.</p></>) }</aside></div>}
+    {panel&&<div className="drawer-backdrop" onClick={()=>setPanel(null)}><aside className="drawer" onClick={e=>e.stopPropagation()}><button className="drawer-close" onClick={()=>setPanel(null)}>×</button><p className="eyebrow">{panel==="saved"?"YOUR SHORTLIST":"YOUR SHOPPING BAG"}</p><h2>{panel==="saved"?"Saved finds":"Shopping bag"}</h2>{panel==="saved" ? (saved.length===0?<p className="drawer-empty">Nothing saved just yet. Tap the heart on a piece to keep it here.</p>:<ul className="drawer-items">{saved.map(id=>{const p=products.find(x=>x.id===id);return p?<li key={id}><span>{p.name} · ${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>toggleSaved(id)}>Remove</button></li>:null;})}</ul>) : checkoutOrderNumber ? <section className="checkout-confirmation" role="status"><p className="eyebrow">ORDER REQUEST RECEIVED</p><h3>Thank you for shopping <em>pre-loved.</em></h3><strong>{checkoutOrderNumber}</strong><p>Your order has been recorded. Payment is not available yet, so this is an order request rather than a completed purchase. Fate &amp; Found will contact you about payment and ${checkoutForm.fulfilment_method==="pickup"?"collection":"shipping"} arrangements.</p><button type="button" className="button dark-button" onClick={()=>{setCheckoutOrderNumber("");setPanel(null);}}>Continue shopping</button></section> : bagProducts.length===0?<p className="drawer-empty">Your bag is empty. Add an available piece from the shop to see it here.</p>:<><ul className="drawer-items">{bagProducts.map(p=><li key={p.id}><span><strong>{p.name}</strong><small>{p.category} · Size {p.size}</small>${p.price.toFixed(2)}</span><button type="button" className="text-button" onClick={()=>removeFromBag(p.id)}>Remove</button></li>)}</ul><div className="bag-total"><span>Subtotal</span><strong>${bagTotal.toFixed(2)} NZD</strong></div>{!checkoutOpen ? <><p className="drawer-note">Choose collection or shipping and enter your details to submit an order request. Payment will be connected separately.</p><button type="button" className="button dark-button checkout-start" onClick={()=>{setCheckoutError("");setCheckoutOpen(true);}}>Continue to checkout ↗</button></> : <form className="checkout-form" onSubmit={submitCheckout}><p className="eyebrow">YOUR DETAILS</p><label>FULL NAME<input required minLength={2} maxLength={120} autoComplete="name" value={checkoutForm.customer_name} onChange={e=>setCheckoutForm({...checkoutForm,customer_name:e.target.value})}/></label><label>EMAIL ADDRESS<input type="email" required autoComplete="email" value={checkoutForm.customer_email} onChange={e=>setCheckoutForm({...checkoutForm,customer_email:e.target.value})}/></label><label>PHONE NUMBER <span>(OPTIONAL)</span><input type="tel" autoComplete="tel" value={checkoutForm.customer_phone} onChange={e=>setCheckoutForm({...checkoutForm,customer_phone:e.target.value})}/></label><fieldset><legend>HOW WOULD YOU LIKE TO RECEIVE YOUR ORDER?</legend><label className="checkout-choice"><input type="radio" name="fulfilment" value="pickup" checked={checkoutForm.fulfilment_method==="pickup"} onChange={()=>setCheckoutForm({...checkoutForm,fulfilment_method:"pickup"})}/> Click and collect</label><label className="checkout-choice"><input type="radio" name="fulfilment" value="shipping" checked={checkoutForm.fulfilment_method==="shipping"} onChange={()=>setCheckoutForm({...checkoutForm,fulfilment_method:"shipping"})}/> Shipping / mailed</label></fieldset>{checkoutForm.fulfilment_method==="shipping"&&<div className="checkout-address"><label>ADDRESS<input required autoComplete="address-line1" value={checkoutForm.address_line1} onChange={e=>setCheckoutForm({...checkoutForm,address_line1:e.target.value})}/></label><label>SUBURB<input required autoComplete="address-level3" value={checkoutForm.suburb} onChange={e=>setCheckoutForm({...checkoutForm,suburb:e.target.value})}/></label><label>CITY / TOWN<input required autoComplete="address-level2" value={checkoutForm.city} onChange={e=>setCheckoutForm({...checkoutForm,city:e.target.value})}/></label><label>POSTCODE<input required inputMode="numeric" autoComplete="postal-code" value={checkoutForm.postcode} onChange={e=>setCheckoutForm({...checkoutForm,postcode:e.target.value})}/></label></div>}<label>ORDER NOTE <span>(OPTIONAL)</span><textarea rows={3} value={checkoutForm.customer_note} onChange={e=>setCheckoutForm({...checkoutForm,customer_note:e.target.value})}/></label>{checkoutForm.fulfilment_method==="shipping"&&<p className="checkout-disclaimer">Shipping cost is not included in this subtotal. We will confirm the delivery charge before payment.</p>}<p className="checkout-disclaimer">Submitting this form reserves the selected one-off items and sends an order request. It does not take payment or confirm a completed purchase.</p>{checkoutError&&<p className="checkout-error" role="alert">{checkoutError}</p>}<div className="checkout-actions"><button type="button" className="button outline-button" disabled={checkoutBusy} onClick={()=>{setCheckoutOpen(false);setCheckoutError("");}}>Back to bag</button><button type="submit" className="button dark-button" disabled={checkoutBusy}>{checkoutBusy?"Submitting…":"Submit order request"}</button></div></form>}</> }</aside></div>}
 
     {siteSettings.music_enabled && playlistId && <div className="ff-music-widget"><button type="button" className="ff-music-toggle" onClick={()=>setShowMusic(v=>!v)}>{showMusic?"Hide music player":"♪ Play Fate & Found radio"}</button>{showMusic&&<div className="ff-music-panel"><div className="ff-music-heading"><strong>Fate &amp; Found playlist</strong><button type="button" onClick={()=>setShowMusic(false)} aria-label="Close music player">×</button></div><iframe src={`https://www.youtube-nocookie.com/embed/videoseries?list=${playlistId}&amp;rel=0`} title="Fate & Found music playlist" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen/></div>}</div>}
 
