@@ -41,6 +41,17 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (!supabase) return;
+    Promise.all([
+      supabase.from("site_experience_settings").select("theme,sparkles_enabled,music_enabled,youtube_playlist_url").eq("id",1).maybeSingle(),
+      supabase.from("homepage_videos").select("id,title,caption,video_url,video_type").eq("is_published",true).order("display_order",{ascending:true}).order("created_at",{ascending:false})
+    ]).then(([settingsResult,videosResult]) => {
+      if (settingsResult.data) setSiteSettings({theme:settingsResult.data.theme||"rose",sparkles_enabled:settingsResult.data.sparkles_enabled!==false,music_enabled:settingsResult.data.music_enabled===true,youtube_playlist_url:settingsResult.data.youtube_playlist_url||""});
+      if (videosResult.data) setHomepageVideos(videosResult.data);
+    });
+  }, []);
+
+  useEffect(() => {
     try {
       const storedSaved = JSON.parse(localStorage.getItem("ff-saved") || "[]");
       const storedViewed = JSON.parse(localStorage.getItem("ff-recently-viewed") || "[]");
