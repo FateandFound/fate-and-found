@@ -1,192 +1,24 @@
 "use client";
-
-import { FormEvent, useEffect, useState } from "react";
-import { supabase, supabaseConfigError } from "@/lib/supabase";
-
-type Product = {
-  id: string; name: string; description: string | null; price: number;
-  category: string; brand: string | null; size: string | null; condition: string;
-  images: string[]; stock_status: "available" | "reserved" | "sold"; is_published: boolean;
-};
-const categories = ["Tops", "Bottoms", "Dresses", "Knitwear", "Outerwear", "Shoes", "Accessories"];
-const conditions = ["New", "Like New", "Good", "Fair"];
-const emptyForm = { name:"", description:"", price:"", category:"Tops", brand:"", size:"", condition:"Good", stock_status:"available" as Product["stock_status"], is_published:false };
-
-export default function AdminPage() {
-  const [sessionReady,setSessionReady] = useState(false);
-  const [signedIn,setSignedIn] = useState(false);
-  const [email,setEmail] = useState("");
-  const [password,setPassword] = useState("");
-  const [recoverySent,setRecoverySent] = useState(false);
-  const [products,setProducts] = useState<Product[]>([]);
-  const [form,setForm] = useState(emptyForm);
-  const [editingId,setEditingId] = useState<string|null>(null);
-  const [files,setFiles] = useState<File[]>([]);
-  const [existingImages,setExistingImages] = useState<string[]>([]);
-  const [busy,setBusy] = useState(false);
-  const [message,setMessage] = useState("");
-
-  useEffect(() => {
-    if (!supabase) { setMessage(supabaseConfigError || "Supabase is not configured. Check the website connection settings."); setSessionReady(true); return; }
-    supabase.auth.getSession().then(async ({data}) => {
-      if (data.session) await verifyAdminAccess();
-      else setSignedIn(false);
-      setSessionReady(true);
-    }).catch((error: unknown) => {
-      setMessage(error instanceof Error ? error.message : "Could not restore your admin session. Refresh and try again.");
-      setSessionReady(true);
-    });
-    const {data: listener} = supabase.auth.onAuthStateChange((_event,session) => {
-      // Defer Supabase RPC work until after the auth callback releases its internal lock.
-      window.setTimeout(() => {
-        if (session) void verifyAdminAccess();
-        else { setSignedIn(false); setProducts([]); }
-      }, 0);
-    });
-    return () => listener.subscription.unsubscribe();
-  }, []);
-
-  async function verifyAdminAccess() {
-    if (!supabase) return false;
-    try {
-      const {data, error} = await supabase.rpc("is_fate_found_admin");
-      if (error) throw error;
-      const allowed = data === true;
-      setSignedIn(allowed);
-      if (allowed) {
-        setMessage("");
-        await loadProducts();
-      } else {
-        setProducts([]);
-        setMessage("This account is signed in but is not authorised to manage Fate & Found.");
-      }
-      return allowed;
-    } catch (error) {
-      setSignedIn(false);
-      setProducts([]);
-      const detail = error instanceof Error ? error.message : "Unknown permission-check error";
-      setMessage(`Admin permission check failed: ${detail}`);
-      return false;
-    }
-  }
-
-  async function loadProducts() {
-    if (!supabase) return;
-    const {data,error} = await supabase.from("products").select("*").order("created_at",{ascending:false});
-    if (error) setMessage(error.message); else setProducts((data || []) as Product[]);
-  }
-
-  async function signIn(event:FormEvent) {
-    event.preventDefault(); if (!supabase) return;
-    setBusy(true); setMessage("");
-    const {error} = await supabase.auth.signInWithPassword({email,password});
-    if (error) {
-      setMessage(error.message);
-    } else {
-      setPassword("");
-      await verifyAdminAccess();
-    }
-    setBusy(false);
-  }
-
-  async function sendRecovery() {
-    if (!supabase) return;
-    const recoveryEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
-      setMessage("Enter your full admin email address first.");
-      return;
-    }
-    setBusy(true);
-    setMessage("");
-    const redirectTo = `${window.location.origin}/fate-and-found/reset-password/`;
-    try {
-      const {error} = await supabase.auth.resetPasswordForEmail(recoveryEmail,{redirectTo});
-      if (error) setMessage(error.message);
-      else {
-        setRecoverySent(true);
-        setMessage("Password reset email requested. Check your inbox and spam folder.");
-      }
-    } catch {
-      setMessage("Could not request a reset email. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function signOut() {
-    if (!supabase) return;
-    await supabase.auth.signOut(); setSignedIn(false); setProducts([]); setMessage("You have signed out.");
-  }
-
-  function resetForm() {
-    setEditingId(null); setForm(emptyForm); setFiles([]); setExistingImages([]);
-  }
-
-  function editProduct(p:Product) {
-    setEditingId(p.id);
-    setForm({name:p.name,description:p.description || "",price:String(p.price),category:p.category,brand:p.brand || "",size:p.size || "",condition:p.condition,stock_status:p.stock_status,is_published:p.is_published});
-    setExistingImages(p.images || []); setFiles([]);
-    window.scrollTo({top:0,behavior:"smooth"});
-  }
-
-  async function saveProduct(event:FormEvent) {
-    event.preventDefault(); if (!supabase) return;
-    setBusy(true); setMessage("");
-    try {
-      const imageUrls = [...existingImages];
-      for (const file of files) {
-        const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]+/g,"-");
-        const path = crypto.randomUUID() + "-" + safeName;
-        const {error:uploadError} = await supabase.storage.from("product-images").upload(path,file);
-        if (uploadError) throw uploadError;
-        imageUrls.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
-      }
-      const payload = {name:form.name.trim(),description:form.description.trim(),price:Number(form.price),category:form.category,brand:form.brand.trim() || null,size:form.size.trim() || null,condition:form.condition,images:imageUrls,stock_status:form.stock_status,is_published:form.is_published};
-      const result = editingId ? await supabase.from("products").update(payload).eq("id",editingId) : await supabase.from("products").insert(payload);
-      if (result.error) throw result.error;
-      setMessage(editingId ? "Product updated." : "Product added.");
-      resetForm(); await loadProducts();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save this product.");
-    } finally { setBusy(false); }
-  }
-
-  async function deleteProduct(id:string) {
-    if (!supabase || !window.confirm("Delete this product?")) return;
-    const {error} = await supabase.from("products").delete().eq("id",id);
-    setMessage(error ? error.message : "Product deleted.");
-    if (!error) await loadProducts();
-  }
-
-  if (!sessionReady) return <main className="admin-page"><p>Loading admin…</p></main>;
-  if (!supabase) return <main className="admin-page"><section className="admin-login"><h1>Admin setup</h1><p>{supabaseConfigError || message}</p></section></main>;
-
-  return <main className="admin-page">
-    <div className="admin-top"><a href="/fate-and-found/">← Back to shop</a><span>FATE &amp; FOUND · ADMIN</span></div>
-    {!signedIn ? <section className="admin-login">
-      <p className="eyebrow">PRIVATE STORE MANAGEMENT</p><h1>Fate &amp; Found <em>admin.</em></h1><p>Sign in to manage products and photos.</p>
-      {!recoverySent ? <><form onSubmit={signIn}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label><button type="submit" className="button dark-button" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form><button type="button" className="text-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void sendRecovery(); }} disabled={busy}>{busy ? "Please wait…" : "Forgot password? Send reset email"}</button></> : <p className="admin-hint">A reset email has been requested for {email}. Use the newest email you receive.</p>}
-      {message && <p className="admin-message">{message}</p>}
-    </section> : <div className="admin-content">
-      <section className="admin-editor">
-        <div className="admin-heading"><div><p className="eyebrow">YOUR STORE, YOUR COLLECTION</p><h1>{editingId ? "Edit a piece" : "Add a new piece"}</h1></div><div className="admin-heading-actions"><a className="button outline-button" href="/fate-and-found/admin/style-archive/">The Style Archive ↗</a><a className="button outline-button" href="/fate-and-found/admin/experience/">Homepage &amp; Theme ↗</a><button className="text-button" onClick={signOut}>Sign out</button></div></div>
-        {message && <p className="admin-message" role="status">{message}</p>}
-        <form className="admin-form" onSubmit={saveProduct}>
-          <label>Product name<input required maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
-          <div className="admin-form-row"><label>Price (NZD)<input type="number" min="0" step="0.01" required value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/></label><label>Category<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.map(x=><option key={x}>{x}</option>)}</select></label></div>
-          <div className="admin-form-row"><label>Size<input value={form.size} onChange={e=>setForm({...form,size:e.target.value})} placeholder="e.g. 10 / M"/></label><label>Brand<input value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}/></label></div>
-          <div className="admin-form-row"><label>Condition<select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})}>{conditions.map(x=><option key={x}>{x}</option>)}</select></label><label>Stock status<select value={form.stock_status} onChange={e=>setForm({...form,stock_status:e.target.value as Product["stock_status"]})}><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option></select></label></div>
-          <label>Description<textarea rows={4} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
-          <label>Product photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const selected=Array.from(e.target.files || []);if(selected.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>10*1024*1024)){setMessage("Use JPG, PNG or WebP images, up to 10 MB each.");e.target.value="";return;}setFiles(selected);}}/><small>JPG, PNG or WebP · up to 10 MB each. Select multiple photos.</small></label>
-          {existingImages.length>0 && <div className="admin-thumbs">{existingImages.map((url,i)=><div key={url}><img src={url} alt={"Product photo "+(i+1)}/><button type="button" onClick={()=>setExistingImages(v=>v.filter(x=>x!==url))}>Remove</button></div>)}</div>}
-          {files.length>0 && <p className="admin-hint">{files.length} new photo(s) selected.</p>}
-          <label className="admin-check"><input type="checkbox" checked={form.is_published} onChange={e=>setForm({...form,is_published:e.target.checked})}/> Publish this product on the public shop</label>
-          <div className="admin-buttons"><button className="button dark-button" disabled={busy}>{busy ? "Saving…" : editingId ? "Save changes" : "Add product"}</button><button type="button" className="button outline-button" onClick={resetForm}>Clear form</button></div>
-        </form>
-      </section>
-      <section className="admin-inventory"><div className="admin-heading"><div><p className="eyebrow">INVENTORY</p><h2>Your products ({products.length})</h2></div><button className="text-button" onClick={loadProducts}>Refresh ↻</button></div>
-        {products.length===0 ? <p className="admin-hint">No products yet. Add your first piece above.</p> : <div className="admin-product-list">{products.map(p=><article className="admin-product" key={p.id}><div className="admin-product-image">{p.images?.[0]&&<img src={p.images[0]} alt=""/>}</div><div className="admin-product-info"><strong>{p.name}</strong><span>${Number(p.price).toFixed(2)} · {p.size || "No size"} · {p.stock_status}</span><small>{p.is_published ? "Published" : "Draft"}</small></div><button onClick={()=>editProduct(p)}>Edit</button><button onClick={()=>void deleteProduct(p.id)}>Delete</button></article>)}</div>}
-      </section>
-    </div>}
-  </main>;
+import {useEffect,useState} from "react";
+import {supabase,supabaseConfigError} from "@/lib/supabase";
+export default function AdminDashboard(){
+ const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[message,setMessage]=useState("");
+ const [stats,setStats]=useState({products:0,available:0,orders:0,active:0});
+ useEffect(()=>{let live=true;(async()=>{if(!supabase){setMessage(supabaseConfigError||"Supabase is not configured.");setReady(true);return;}try{const {data}=await supabase.auth.getSession();if(data.session){const {data:ok,error}=await supabase.rpc("is_fate_found_admin");if(error)throw error;if(ok===true){setAllowed(true);const [p,o]=await Promise.all([supabase.from("products").select("id,stock_status",{count:"exact"}),supabase.from("orders").select("id,order_status",{count:"exact"})]);if(p.error)throw p.error;if(o.error)throw o.error;if(live)setStats({products:p.count||0,available:(p.data||[]).filter(x=>x.stock_status==="available").length,orders:o.count||0,active:(o.data||[]).filter(x=>!["completed","cancelled"].includes(x.order_status)).length});}}}catch(e){setMessage(e instanceof Error?e.message:"Could not load dashboard.");}finally{if(live)setReady(true);}})();return()=>{live=false;};},[]);
+ async function signOut(){if(supabase)await supabase.auth.signOut();setAllowed(false);}
+ if(!ready)return <main className="admin-page"><p>Loading dashboard…</p></main>;
+ if(!supabase)return <main className="admin-page"><section className="admin-login"><h1>Admin setup</h1><p>{message}</p></section></main>;
+ if(!allowed)return <main className="admin-page"><div className="admin-top"><a href="/fate-and-found/">← Back to shop</a><span>FATE &amp; FOUND · ADMIN</span></div><section className="admin-login"><p className="eyebrow">PRIVATE STORE MANAGEMENT</p><h1>Fate &amp; Found <em>admin.</em></h1><p>{message||"Sign in to your private admin account to continue."}</p><a className="button dark-button" href="/fate-and-found/admin/">Open admin sign-in ↗</a></section></main>;
+ return <main className="admin-page admin-dashboard-page">
+  <header className="admin-top admin-dashboard-top"><a href="/fate-and-found/">← View shop</a><span>FATE &amp; FOUND · STORE MANAGEMENT</span><button className="text-button" onClick={signOut}>Sign out</button></header>
+  <section className="admin-welcome"><div><p className="eyebrow">YOUR STORE AT A GLANCE</p><h1>Good morning.<br/><em>Let’s get organised.</em></h1><p>Manage orders, products and the look of your store from one place.</p></div><div className="admin-welcome-mark">F&amp;F</div></section>
+  {message&&<p className="admin-message" role="status">{message}</p>}
+  <section className="admin-stat-grid"><article><span>PRODUCTS LISTED</span><strong>{stats.products}</strong><small>{stats.available} currently available</small></article><article><span>TOTAL ORDERS</span><strong>{stats.orders}</strong><small>{stats.active} active orders</small></article><article><span>ORDERS IN PROGRESS</span><strong>{stats.active}</strong><small>Not yet completed or cancelled</small></article></section>
+  <section className="admin-section-block"><div className="admin-section-heading"><p className="eyebrow">STORE MANAGEMENT</p><h2>What would you like to do?</h2></div><div className="admin-nav-grid">
+   <a href="/fate-and-found/admin/orders/"><span>01 · SALES</span><strong>Orders <b>↗</b></strong><small>Review customer orders, payments and fulfilment.</small></a>
+   <a href="/fate-and-found/admin/products/"><span>02 · CATALOGUE</span><strong>Products <b>↗</b></strong><small>Add clothing, update prices, photos and availability.</small></a>
+   <a href="/fate-and-found/admin/style-archive/"><span>03 · EDITORIAL</span><strong>Style Archive <b>↗</b></strong><small>Manage model profiles, campaigns and looks.</small></a>
+   <a href="/fate-and-found/admin/experience/"><span>04 · WEBSITE</span><strong>Homepage &amp; theme <b>↗</b></strong><small>Change the appearance, music and homepage films.</small></a>
+  </div></section><p className="admin-dashboard-foot">FATE &amp; FOUND · PRIVATE ADMINISTRATION</p>
+ </main>;
 }
