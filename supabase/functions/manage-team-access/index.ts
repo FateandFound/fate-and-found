@@ -41,13 +41,16 @@ Deno.serve(async (req) => {
       const { data: existing, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (listError) throw listError;
       const existingUser = existing.users.find((user) => user.email?.toLowerCase() === email);
+      let invitedUser = existingUser;
       if (!existingUser) {
-        const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email);
+        const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email);
         if (inviteError) throw inviteError;
+        invitedUser = invitation.user;
       }
       const { error: upsertError } = await admin.from("team_members").upsert({
         email,
         display_name: email,
+        auth_user_id: invitedUser?.id ?? null,
         role: "employee",
         is_active: true,
         created_by: callerData.user.id,
