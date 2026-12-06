@@ -5,7 +5,7 @@ import {supabase} from "@/lib/supabase";
 type Order = {
  id:string; order_number:string; customer_name:string; customer_email:string;
  fulfilment_method:"pickup"|"shipping"; shipping_address:Record<string,string>|null;
- order_status:string; payment_status:string; total:number; created_at:string;
+ order_status:string; payment_status:string; subtotal:number; shipping_cost:number; shipping_weight_grams:number; shipping_rural:boolean; total:number; created_at:string;
  shipping_carrier:string|null; tracking_number:string|null; tracking_url:string|null;
 };
 type Draft={carrier:string;tracking_number:string;tracking_url:string};
@@ -34,7 +34,7 @@ export default function ShippingAdmin(){
    <div className="admin-order-list">{orders.map(order=>{const draft=drafts[order.id]||{carrier:"",tracking_number:"",tracking_url:""};const trackingLink=safeUrl(order.tracking_url);return <article className="admin-order-card" key={order.id}>
     <header><div><span className="admin-order-number">{order.order_number}</span><small>{new Date(order.created_at).toLocaleString("en-NZ",{dateStyle:"medium",timeStyle:"short"})}</small></div><strong>NZ${Number(order.total).toFixed(2)}</strong></header>
     <div className="admin-order-customer"><strong>{order.customer_name}</strong><a href={"mailto:"+order.customer_email}>{order.customer_email}</a></div>
-    <div className="admin-order-details"><div><span>DELIVERY ADDRESS</span><strong>{order.shipping_address?Object.values(order.shipping_address).filter(Boolean).join(", "):"Address not recorded"}</strong></div><div><span>PAYMENT</span><strong>{pretty(order.payment_status)}</strong></div><div><span>ORDER STATUS</span><select value={order.order_status} disabled={busy===order.id} onChange={e=>void updateStatus(order,e.target.value)}>{statuses.map(status=><option key={status} value={status}>{pretty(status)}</option>)}</select></div></div>
+    <div className="admin-order-details"><div><span>DELIVERY ADDRESS</span><strong>{order.shipping_address?Object.values(order.shipping_address).filter(Boolean).join(", "):"Address not recorded"}</strong></div><div><span>PARCEL WEIGHT</span><strong>{Number(order.shipping_weight_grams || 0).toLocaleString("en-NZ")}g{order.shipping_rural?" · Rural":""}</strong></div><div><span>SHIPPING CHARGED</span><strong>NZ${Number(order.shipping_cost || 0).toFixed(2)}</strong></div><div><span>ITEMS SUBTOTAL</span><strong>NZ${Number(order.subtotal || 0).toFixed(2)}</strong></div><div><span>PAYMENT</span><strong>{pretty(order.payment_status)}</strong></div><div><span>ORDER STATUS</span><select value={order.order_status} disabled={busy===order.id} onChange={e=>void updateStatus(order,e.target.value)}>{statuses.map(status=><option key={status} value={status}>{pretty(status)}</option>)}</select></div></div>
     <div className="admin-form admin-shipping-form">
      <label>COURIER / CARRIER<input value={draft.carrier} maxLength={100} placeholder="e.g. NZ Post, Aramex" onChange={e=>change(order.id,"carrier",e.target.value)}/></label>
      <label>TRACKING NUMBER<input value={draft.tracking_number} maxLength={120} placeholder="Enter tracking reference" onChange={e=>change(order.id,"tracking_number",e.target.value)}/></label>
@@ -42,6 +42,6 @@ export default function ShippingAdmin(){
      <div className="admin-buttons"><button className="button dark-button" disabled={busy===order.id} onClick={()=>void save(order)}>{busy===order.id?"Saving…":"Save dispatch details"}</button>{trackingLink&&<a className="button outline-button" href={trackingLink} target="_blank" rel="noopener noreferrer">Open tracking ↗</a>}</div>
     </div>
    </article>;})}</div>}
-  <p className="admin-hint">This manager records courier and tracking details only. It does not book courier pickups, calculate shipping charges or automatically email customers.</p>
+  <p className="admin-hint">Shipping is calculated at checkout from product weights, a 150g packaging allowance, the configured weight bands and any rural surcharge. Courier labels and pickups are still booked separately.</p>
  </main>;
 }
