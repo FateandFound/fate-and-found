@@ -513,3 +513,14 @@
  .admin-dashboard-top{font-size:7px}
  .admin-sidebar-nav>a{font-size:8px;padding:0 8px}
 }
+
+/* Sidebar compact and mobile navigation refinements */
+.admin-sidebar-collapsed .admin-sidebar-more[open]{position:relative}
+.admin-sidebar-collapsed .admin-sidebar-more[open] nav{display:grid;position:absolute;left:52px;top:0;width:225px;padding:8px;background:#fffaf7;border:1px solid #eadfdb;box-shadow:0 12px 28px #65454b18;z-index:20}
+@media(max-width:680px){
+ .admin-sidebar-collapsed .admin-sidebar-brand{justify-content:flex-start}
+ .admin-sidebar-collapsed .admin-sidebar-brand-copy,.admin-sidebar-collapsed .admin-sidebar-label{display:initial}
+ .admin-sidebar-collapsed .admin-sidebar-nav>a{justify-content:flex-start}
+ .admin-sidebar-collapsed .admin-sidebar-more>summary{justify-content:flex-start}
+ .admin-sidebar-collapsed .admin-sidebar-more[open] nav{display:grid;position:absolute;left:0;right:0;top:100%;width:auto}
+}
