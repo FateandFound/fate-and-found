@@ -18,6 +18,7 @@ export default function AdminDashboard(){
   {message&&<p className="admin-message" role="status">{message}</p>}
   <section className="admin-stat-grid"><article><span>PRODUCTS LISTED</span><strong>{stats.products}</strong><small>{stats.available} currently available</small></article><article><span>TOTAL ORDERS</span><strong>{stats.orders}</strong><small>{stats.active} active orders</small></article><article><span>ORDERS IN PROGRESS</span><strong>{stats.active}</strong><small>Not yet completed or cancelled</small></article></section>
   <section className="admin-section-block"><div className="admin-section-heading"><p className="eyebrow">STORE MANAGEMENT</p><h2>What would you like to do?</h2></div><div className="admin-nav-grid">
+   <a href="/fate-and-found/admin/notifications/"><span>00 · STORE ACTIVITY</span><strong>Notifications &amp; daily updates <b>↗</b></strong><small>Review new store alerts and today’s activity summary.</small></a>
    <a href="/fate-and-found/admin/orders/"><span>01 · SALES</span><strong>Orders <b>↗</b></strong><small>Review customer orders, payments and fulfilment.</small></a>
    <a href="/fate-and-found/admin/shipping/"><span>02 · FULFILMENT</span><strong>Shipping &amp; dispatch <b>↗</b></strong><small>Manage courier details, tracking references and dispatch status.</small></a>
    <a href="/fate-and-found/admin/analytics/"><span>03 · PERFORMANCE</span><strong>Sales analytics <b>↗</b></strong><small>Track paid revenue, order activity and top-selling pieces.</small></a>
