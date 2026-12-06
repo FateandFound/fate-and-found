@@ -114,6 +114,7 @@ export default function Home() {
       if (!active) return;
       const signedIn = Boolean(data.session);
       setCustomerSignedIn(signedIn);
+      if (data.session?.user) setCheckoutForm(current => ({ ...current, customer_name: current.customer_name || String(data.session.user.user_metadata?.full_name || ""), customer_email: current.customer_email || data.session.user.email || "" }));
       if (new URLSearchParams(window.location.search).get("checkout") === "1") {
         setPanel("bag");
         setCheckoutOpen(true);
