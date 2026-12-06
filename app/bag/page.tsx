@@ -77,7 +77,7 @@ export default function ShoppingBagPage() {
       .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
       .eq("is_published", true)
       .order("created_at", { ascending: false })
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (!active) return;
         setProducts((data || []).map((item) => ({
           id: item.id,
