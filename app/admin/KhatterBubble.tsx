@@ -22,7 +22,7 @@ export default function KhatterBubble(){
  const moved=useRef(false);
  const panelEnd=useRef<HTMLDivElement|null>(null);
 
- useEffect(()=>{try{const raw=localStorage.getItem("ff-khatter-bubble-position");if(raw)setPosition(JSON.parse(raw));}catch{}},[]);
+ useEffect(()=>{try{const raw=localStorage.getItem("ff-khatter-bubble-position");if(raw)setPosition(JSON.parse(raw));else setPosition({x:Math.max(8,window.innerWidth-84),y:Math.max(8,window.innerHeight-84)});}catch{setPosition({x:Math.max(8,window.innerWidth-84),y:Math.max(8,window.innerHeight-84)});}},[]);
  useEffect(()=>{if(!supabase)return;let live=true;void supabase.auth.getSession().then(({data})=>{if(live)setUid(data.session?.user.id||"");});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUid(s?.user.id||""));return()=>{live=false;subscription.unsubscribe();};},[]);
  const loadChats=useCallback(async()=>{
   if(!supabase||!uid)return;
