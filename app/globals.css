@@ -692,3 +692,11 @@
 .admin-enquiry-status{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:#8e6871;white-space:nowrap}
 @media(max-width:760px){.admin-enquiry-list{grid-template-columns:1fr}}
 @media(max-width:520px){.admin-enquiry-card{padding:17px}.admin-enquiry-controls{align-items:flex-start;flex-direction:column}}
+
+
+/* Admin login password visibility */
+.admin-password-field{position:relative;display:flex;align-items:center;width:100%}
+.admin-password-field input{width:100%;padding-right:62px}
+.admin-password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#8e6871;font:inherit;font-size:11px;font-weight:600;cursor:pointer;padding:7px 5px}
+.admin-password-toggle:hover{text-decoration:underline}
+.admin-password-toggle:focus-visible{outline:2px solid #b7838d;outline-offset:2px;border-radius:4px}
