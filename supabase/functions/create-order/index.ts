@@ -21,6 +21,7 @@ Deno.serve(async (req) => {
       p_shipping_address: body.shipping_address || null,
       p_customer_note: body.customer_note || null,
       p_items: body.items,
+      p_shipping_rural: body.shipping_rural === true,
     });
     if (error) throw error;
     return new Response(JSON.stringify({ order: data }), { status: 201, headers: { ...cors, "Content-Type": "application/json" } });
