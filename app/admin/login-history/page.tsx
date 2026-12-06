@@ -1,0 +1,13 @@
+"use client";
+import {useEffect,useState} from "react";
+import {supabase} from "@/lib/supabase";
+type Login={id:string;user_id:string;email:string;logged_in_at:string;display_name:string};
+const fmt=(s:string)=>new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",dateStyle:"medium",timeStyle:"short"}).format(new Date(s));
+export default function LoginHistoryPage(){
+ const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[rows,setRows]=useState<Login[]>([]),[error,setError]=useState("");
+ useEffect(()=>{(async()=>{if(!supabase){setReady(true);return;}const session=await supabase.auth.getSession();if(session.data.session){const a=await supabase.rpc("is_fate_found_admin");setAllowed(a.data===true);if(a.data===true){const [l,m]=await Promise.all([supabase.from("admin_login_history").select("id,user_id,email,logged_in_at").order("logged_in_at",{ascending:false}).limit(200),supabase.from("team_members").select("email,display_name")]);if(l.error)setError(l.error.message);else{const names=new Map((m.data||[]).map(x=>[x.email.toLowerCase(),x.display_name]));setRows((l.data||[]).map(x=>({...x,display_name:names.get(x.email.toLowerCase())||x.email})));}}}setReady(true);})();},[]);
+ const grouped=rows.reduce<Record<string,Login[]>>((acc,row)=>{const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Pacific/Auckland",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.logged_in_at));(acc[day]??=[]).push(row);return acc;},{});
+ if(!ready)return <main className="admin-page"><p>Loading login history…</p></main>;
+ if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Login history</h1><p>Sign in through an authorised admin account to view this page.</p><a className="button dark-button" href="/fate-and-found/admin/">Go to dashboard</a></section></main>;
+ return <main className="admin-page admin-orders-page"><div className="admin-top"><a href="/fate-and-found/admin/">← Dashboard</a><span>PRIVATE ADMINISTRATION · SECURITY</span></div><div className="admin-page-intro"><p className="eyebrow">SECURITY RECORDS</p><h1>Login <em>history.</em></h1><p>Previous dashboard sign-ins, grouped by New Zealand date.</p></div>{error&&<p className="admin-message">{error}</p>}<section className="admin-dashboard-shortcuts admin-login-activity">{Object.entries(grouped).map(([day,entries])=><div className="admin-login-day" key={day}><h3>{new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",dateStyle:"full"}).format(new Date(day+"T12:00:00+12:00"))}</h3>{entries.map(row=><article key={row.id}><div><strong>{row.display_name}</strong><small>{row.email} · {fmt(row.logged_in_at)}</small></div></article>)}</div>)}{!rows.length&&<p>No login history recorded yet.</p>}</section></main>;
+}
