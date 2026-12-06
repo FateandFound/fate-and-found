@@ -20,7 +20,8 @@ const moreLinks=[
  {label:"Returns & refunds",href:"/fate-and-found/admin/returns/",note:"Customer care"},
  {label:"Style Archive",href:"/fate-and-found/admin/style-archive/",note:"Campaigns and editorial"},
  {label:"Shopping guides",href:"/fate-and-found/admin/guides/",note:"Size and condition guides"},
- {label:"Homepage & theme",href:"/fate-and-found/admin/experience/",note:"Website appearance and music"}
+ {label:"Homepage & theme",href:"/fate-and-found/admin/experience/",note:"Website appearance and music"},
+ {label:"EmailJS",href:"https://dashboard.emailjs.com/admin",note:"Manage enquiry email templates",external:true}
 ];
 
 export default function AdminDashboard(){
@@ -55,7 +56,7 @@ export default function AdminDashboard(){
    </details>
    <details className="admin-sidebar-more" open={moreOpen} onToggle={event=>toggleMore(event.currentTarget.open)}>
     <summary><span className="admin-sidebar-icon" aria-hidden="true">＋</span><span className="admin-sidebar-label">More management</span><span className="admin-sidebar-chevron">⌄</span></summary>
-    <nav aria-label="More management">{moreLinks.map(link=><a key={link.label} href={link.href}><span className="admin-sidebar-label">{link.label}</span><small>{link.note}</small></a>)}</nav>
+    <nav aria-label="More management">{moreLinks.map(link=><a key={link.label} href={link.href} {...("external" in link && link.external?{target:"_blank",rel:"noopener noreferrer"}:{})}><span className="admin-sidebar-label">{link.label}</span><small>{link.note}</small></a>)}</nav>
    </details>
    <div className="admin-sidebar-bottom"><a href="/fate-and-found/" title={sidebarCollapsed?"View storefront":undefined}><span className="admin-sidebar-icon">↗</span><span className="admin-sidebar-label">View storefront</span></a><button type="button" onClick={toggleSidebar}><span className="admin-sidebar-icon">{sidebarCollapsed?"»":"«"}</span><span className="admin-sidebar-label">Collapse sidebar</span></button></div>
   </aside>
