@@ -6,11 +6,11 @@ import { supabase, supabaseConfigError } from "@/lib/supabase";
 type Product = {
   id: string; name: string; description: string | null; price: number;
   category: string; brand: string | null; size: string | null; condition: string;
-  images: string[]; stock_status: "available" | "reserved" | "sold"; is_published: boolean;
+  images: string[]; weight_grams: number; stock_status: "available" | "reserved" | "sold"; is_published: boolean;
 };
 const categories = ["Tops", "Bottoms", "Dresses", "Knitwear", "Outerwear", "Shoes", "Accessories"];
 const conditions = ["New", "Excellent", "Very Good", "Good", "Fair", "Like New"];
-const emptyForm = { name:"", description:"", price:"", category:"Tops", brand:"", size:"", condition:"Good", stock_status:"available" as Product["stock_status"], is_published:false };
+const emptyForm = { name:"", description:"", price:"", category:"Tops", brand:"", size:"", weight_grams:"500", condition:"Good", stock_status:"available" as Product["stock_status"], is_published:false };
 
 export default function AdminPage() {
   const [sessionReady,setSessionReady] = useState(false);
@@ -124,7 +124,7 @@ export default function AdminPage() {
 
   function editProduct(p:Product) {
     setEditingId(p.id);
-    setForm({name:p.name,description:p.description || "",price:String(p.price),category:p.category,brand:p.brand || "",size:p.size || "",condition:p.condition,stock_status:p.stock_status,is_published:p.is_published});
+    setForm({name:p.name,description:p.description || "",price:String(p.price),category:p.category,brand:p.brand || "",size:p.size || "",weight_grams:String(p.weight_grams || 500),condition:p.condition,stock_status:p.stock_status,is_published:p.is_published});
     setExistingImages(p.images || []); setFiles([]);
     window.scrollTo({top:0,behavior:"smooth"});
   }
@@ -141,7 +141,7 @@ export default function AdminPage() {
         if (uploadError) throw uploadError;
         imageUrls.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
       }
-      const payload = {name:form.name.trim(),description:form.description.trim(),price:Number(form.price),category:form.category,brand:form.brand.trim() || null,size:form.size.trim() || null,condition:form.condition,images:imageUrls,stock_status:form.stock_status,is_published:form.is_published};
+      const payload = {name:form.name.trim(),description:form.description.trim(),price:Number(form.price),category:form.category,brand:form.brand.trim() || null,size:form.size.trim() || null,weight_grams:Math.max(1,Math.round(Number(form.weight_grams)||500)),condition:form.condition,images:imageUrls,stock_status:form.stock_status,is_published:form.is_published};
       const result = editingId ? await supabase.from("products").update(payload).eq("id",editingId) : await supabase.from("products").insert(payload);
       if (result.error) throw result.error;
       setMessage(editingId ? "Product updated." : "Product added.");
@@ -174,7 +174,7 @@ export default function AdminPage() {
         <form className="admin-form" onSubmit={saveProduct}>
           <label>Product name<input required maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
           <div className="admin-form-row"><label>Price (NZD)<input type="number" min="0" step="0.01" required value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/></label><label>Category<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.map(x=><option key={x}>{x}</option>)}</select></label></div>
-          <div className="admin-form-row"><label>Size<input value={form.size} onChange={e=>setForm({...form,size:e.target.value})} placeholder="e.g. 10 / M"/></label><label>Brand<input value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}/></label></div>
+          <div className="admin-form-row"><label>Size<input value={form.size} onChange={e=>setForm({...form,size:e.target.value})} placeholder="e.g. 10 / M"/></label><label>Brand<input value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}/></label></div><label>Shipping weight (grams)<input type="number" min="1" max="20000" step="1" required value={form.weight_grams} onChange={e=>setForm({...form,weight_grams:e.target.value})}/><small>Enter the approximate weight of this item. A 150g packaging allowance is added to each parcel.</small></label>
           <div className="admin-form-row"><label>Condition<select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})}>{conditions.map(x=><option key={x}>{x}</option>)}</select></label><label>Stock status<select value={form.stock_status} onChange={e=>setForm({...form,stock_status:e.target.value as Product["stock_status"]})}><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option></select></label></div>
           <label>Description<textarea rows={4} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
           <label>Product photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const selected=Array.from(e.target.files || []);if(selected.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>10*1024*1024)){setMessage("Use JPG, PNG or WebP images, up to 10 MB each.");e.target.value="";return;}setFiles(selected);}}/><small>JPG, PNG or WebP · up to 10 MB each. Select multiple photos.</small></label>
@@ -185,7 +185,7 @@ export default function AdminPage() {
         </form>
       </section>
       <section className="admin-inventory"><div className="admin-heading"><div><p className="eyebrow">INVENTORY</p><h2>Your products ({products.length})</h2></div><button className="text-button" onClick={loadProducts}>Refresh ↻</button></div>
-        {products.length===0 ? <p className="admin-hint">No products yet. Add your first piece above.</p> : <div className="admin-product-list">{products.map(p=><article className="admin-product" key={p.id}><div className="admin-product-image">{p.images?.[0]&&<img src={p.images[0]} alt=""/>}</div><div className="admin-product-info"><strong>{p.name}</strong><span>${Number(p.price).toFixed(2)} · {p.size || "No size"} · {p.stock_status}</span><small>{p.is_published ? "Published" : "Draft"}</small></div><button onClick={()=>editProduct(p)}>Edit</button><button onClick={()=>void deleteProduct(p.id)}>Delete</button></article>)}</div>}
+        {products.length===0 ? <p className="admin-hint">No products yet. Add your first piece above.</p> : <div className="admin-product-list">{products.map(p=><article className="admin-product" key={p.id}><div className="admin-product-image">{p.images?.[0]&&<img src={p.images[0]} alt=""/>}</div><div className="admin-product-info"><strong>{p.name}</strong><span>${Number(p.price).toFixed(2)} · {p.size || "No size"} · {p.weight_grams || 500}g · {p.stock_status}</span><small>{p.is_published ? "Published" : "Draft"}</small></div><button onClick={()=>editProduct(p)}>Edit</button><button onClick={()=>void deleteProduct(p.id)}>Delete</button></article>)}</div>}
       </section>
     </div>}
   </main>;
