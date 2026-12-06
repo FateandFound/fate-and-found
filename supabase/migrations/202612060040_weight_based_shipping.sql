@@ -70,6 +70,7 @@ begin
   v_total_weight:=v_total_weight+v_product.weight_grams;
  end loop;
  if p_fulfilment_method='shipping' then
+  if v_total_weight > 5000 then raise exception 'This parcel is over 5kg. Please contact Fate & Found to arrange delivery.'; end if;
   if v_subtotal < v_threshold then
    select (r->>'price')::numeric into v_rate
    from jsonb_array_elements(v_rates) r
