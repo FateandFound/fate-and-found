@@ -23,7 +23,7 @@ returns uuid language plpgsql security definer set search_path=''
 as $$
 declare v_product record; v_alert_id uuid;
 begin
- if length(trim(coalesce(p_email,''))) not between 5 and 254 or trim(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' then
+ if length(trim(coalesce(p_email,''))) not between 5 and 254 or trim(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then
   raise exception 'Enter a valid email address.';
  end if;
  select id,name,stock_status,is_published into v_product from public.products where id=p_product_id;
