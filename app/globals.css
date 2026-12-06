@@ -926,3 +926,34 @@
 .khatter-group-management{padding:10px 14px;border-bottom:1px solid rgba(70,60,55,.14);}.khatter-group-management details>summary{cursor:pointer;font-size:13px;font-weight:600;}.khatter-group-management details>label{display:grid;gap:6px;margin-top:12px;font-size:12px;}.khatter-group-management input:not([type=checkbox]){width:100%;max-width:360px;padding:9px 11px;border:1px solid rgba(70,60,55,.2);border-radius:8px;background:rgba(255,255,255,.7);}.khatter-group-management fieldset{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0;border:0;padding:0;}.khatter-group-management legend,.khatter-member-list>strong{font-size:12px;font-weight:700;}.khatter-member-list{display:grid;gap:6px;margin-top:12px;max-width:480px;}.khatter-member-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid rgba(70,60,55,.1);font-size:13px;}
 
 .khatter-pending-invites>article{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 0;border-top:1px solid rgba(70,60,55,.12);}.khatter-pending-invites>article>span{font-size:13px;opacity:.75;}.khatter-pending-invites>article>div{display:flex;align-items:center;gap:12px;}.khatter-typing-indicator{padding:7px 14px;margin:0;font-size:12px;font-style:italic;opacity:.7;}
+
+
+/* Khatter Messenger-style minimisable conversation windows */
+.khatter-chat-section{position:relative;min-height:320px}
+.khatter-chat-layout{align-items:start}
+.khatter-chat-layout>aside button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;border-radius:9px}
+.khatter-window-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 16px;border-bottom:1px solid rgba(120,100,95,.18);background:rgba(255,253,251,.82)}
+.khatter-window-heading>div{display:grid;gap:3px;min-width:0}
+.khatter-window-heading small{font-size:8px;letter-spacing:.14em;color:#927e79}
+.khatter-window-heading strong{font:18px 'Playfair Display',serif;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.khatter-minimise-button{width:32px;height:32px;flex:0 0 32px;border:1px solid #e4d8d2;border-radius:50%;background:#fffdfb;color:#574b48;font-size:22px;line-height:1;cursor:pointer}
+.khatter-chat-section:not(.khatter-fullscreen) .team-chat-window{position:fixed;z-index:900;right:24px;bottom:74px;width:min(440px,calc(100vw - 32px));height:min(620px,calc(100dvh - 110px));display:flex;flex-direction:column;border:1px solid #e6d9d3;border-radius:15px;overflow:hidden;box-shadow:0 18px 60px rgba(48,37,34,.2)}
+.khatter-chat-section:not(.khatter-fullscreen) .team-chat-window .khatter-group-management,
+.khatter-chat-section:not(.khatter-fullscreen) .team-chat-window .khatter-chat-tools,
+.khatter-chat-section:not(.khatter-fullscreen) .team-chat-window .khatter-typing-indicator,
+.khatter-chat-section:not(.khatter-fullscreen) .team-chat-window .team-chat-messages,
+.khatter-chat-section:not(.khatter-fullscreen) .team-chat-window .khatter-compose{margin-left:14px;margin-right:14px}
+.khatter-chat-section:not(.khatter-fullscreen) .team-chat-window .team-chat-messages{flex:1;min-height:0;max-height:none;overflow-y:auto}
+.khatter-chat-section:not(.khatter-fullscreen) .team-chat-window .khatter-compose{padding-bottom:14px}
+.khatter-minimised-dock{position:fixed;z-index:901;right:24px;bottom:16px;display:flex;justify-content:flex-end;gap:8px;max-width:calc(100vw - 32px);overflow-x:auto}
+.khatter-minimised-dock:empty{display:none}
+.khatter-minimised-dock button{display:flex;align-items:center;gap:9px;max-width:220px;padding:11px 14px;border:1px solid #e6d9d3;border-radius:22px;background:#fffdfb;color:#574b48;box-shadow:0 5px 22px rgba(48,37,34,.13);font:11px inherit;cursor:pointer}
+.khatter-minimised-dock button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.khatter-minimised-dock button b{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:12px;background:#98717a;color:white;font-size:9px}
+.khatter-minimised-dock button small{font-size:13px;color:#98717a}
+.khatter-fullscreen .team-chat-window{position:relative!important;inset:auto!important;width:auto!important;height:100%!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+@media(max-width:700px){
+ .khatter-chat-section:not(.khatter-fullscreen) .team-chat-window{right:8px;bottom:66px;width:calc(100vw - 16px);height:min(72dvh,620px)}
+ .khatter-minimised-dock{right:8px;bottom:8px;max-width:calc(100vw - 16px)}
+ .khatter-minimised-dock button{max-width:170px;padding:9px 12px}
+}
