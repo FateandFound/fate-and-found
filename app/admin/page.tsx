@@ -18,6 +18,7 @@ const moreLinks=[
  {label:"Returns & refunds",href:"/fate-and-found/admin/returns/",note:"Customer care"},
  {label:"Style Archive",href:"/fate-and-found/admin/style-archive/",note:"Campaigns and editorial"},
  {label:"Shopping guides",href:"/fate-and-found/admin/guides/",note:"Size and condition guides"},
+ {label:"Back-in-stock requests",href:"/fate-and-found/admin/back-in-stock/",note:"Customers waiting for unavailable pieces"},
  {label:"Homepage & theme",href:"/fate-and-found/admin/experience/",note:"Website appearance and music"}
 ];
 
