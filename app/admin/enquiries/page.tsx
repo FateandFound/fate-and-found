@@ -24,5 +24,6 @@ export default function EnquiriesAdmin(){
  <div className="admin-enquiry-message">{item.message}</div>
  <div className="admin-enquiry-controls"><label>ENQUIRY STATUS<select value={item.status} disabled={busy===item.id} onChange={e=>void updateStatus(item,e.target.value as Enquiry["status"])}><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><a className="text-button" href={"mailto:"+item.customer_email+"?subject="+encodeURIComponent("Re: Fate & Found enquiry — "+item.enquiry_type)}>Reply by email ↗</a></div>
  </article>)}</div>}
+ <div className="admin-enquiry-archive-link"><a className="button dark-button" href="/fate-and-found/admin/enquiries/archive/">Enquiry archive.</a></div>
  <p className="admin-dashboard-foot">CUSTOMER CARE · PRIVATE ENQUIRY RECORDS</p></main>;
 }
