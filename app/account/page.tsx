@@ -110,16 +110,6 @@ export default function CustomerAccountPage() {
     setBusy(false);
   }
 
-  async function requestPasswordReset() {
-    if (!supabase) return;
-    if (!email.trim()) { setError("Enter your email address first, then request a reset link."); return; }
-    setBusy(true); setError(""); setMessage("");
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/fate-and-found/reset-password/" });
-    setBusy(false);
-    if (resetError) setError(resetError.message);
-    else setMessage("If an account exists for that email, a password reset link has been sent.");
-  }
-
   async function signOut() {
     if (!supabase) return;
     await supabase.auth.signOut();
@@ -157,7 +147,7 @@ export default function CustomerAccountPage() {
           <label>PASSWORD<input required type="password" minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label>
           <button className="button dark-button" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Log in"}</button>
         </form>
-        {mode === "login" && <button type="button" className="customer-forgot-password" disabled={busy} onClick={requestPasswordReset}>Forgot your password?</button>}
+        {mode === "login" && <a className="customer-forgot-password" href="/fate-and-found/forgot-password/">Forgot your password?</a>}
         <div className="customer-account-switch"><button type="button" onClick={()=>{setMode(mode === "login" ? "signup" : "login");setError("");setMessage("");}}>{mode === "login" ? "New to Fate & Found? Create an account" : "Already have an account? Log in"}</button></div>
       </>}
       {message && <p className="customer-account-message" role="status">{message}</p>}
