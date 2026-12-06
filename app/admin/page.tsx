@@ -22,6 +22,7 @@ const moreLinks=[
  {label:"Style Archive",href:"/fate-and-found/admin/style-archive/",note:"Campaigns and editorial"},
  {label:"Shopping guides",href:"/fate-and-found/admin/guides/",note:"Size and condition guides"},
  {label:"Homepage & theme",href:"/fate-and-found/admin/experience/",note:"Website appearance and music"},
+ {label:"Team & Access",href:"/fate-and-found/admin/team/",note:"Manage owners and employee logins"},
  {label:"EmailJS",href:"https://dashboard.emailjs.com/admin",note:"Manage enquiry email templates",external:true}
 ];
 
