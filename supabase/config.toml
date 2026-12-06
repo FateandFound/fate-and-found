@@ -1,0 +1,2 @@
+[functions.daily-store-report]
+verify_jwt = false
