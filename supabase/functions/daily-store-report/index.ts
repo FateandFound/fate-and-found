@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const recipients = ["Fateandfound1@gmail.com", "Rukumoanaw@gmail.com"];
+const recipients = "Keianamw@gmail.com, Rukumoanaoneroawainohu@gmail.com";
 const timezone = "Pacific/Auckland";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,12 +28,6 @@ function localMidnightUtc(dateString: string) {
   const [year, month, day] = dateString.split("-").map(Number);
   const approximate = new Date(Date.UTC(year, month - 1, day, 12));
   return new Date(Date.UTC(year, month - 1, day) - getOffsetMilliseconds(approximate)).toISOString();
-}
-
-function escapeHtml(value: unknown) {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[char]!);
 }
 
 Deno.serve(async (request) => {
@@ -67,9 +61,11 @@ Deno.serve(async (request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const resendKey = Deno.env.get("RESEND_API_KEY");
-  const fromEmail = Deno.env.get("DAILY_REPORT_FROM_EMAIL");
-  if (!supabaseUrl || !serviceRoleKey || !resendKey || !fromEmail) {
+  const emailjsServiceId = Deno.env.get("EMAILJS_SERVICE_ID");
+  const emailjsTemplateId = Deno.env.get("EMAILJS_DAILY_REPORT_TEMPLATE_ID");
+  const emailjsPublicKey = Deno.env.get("EMAILJS_PUBLIC_KEY");
+  const emailjsPrivateKey = Deno.env.get("EMAILJS_PRIVATE_KEY");
+  if (!supabaseUrl || !serviceRoleKey || !emailjsServiceId || !emailjsTemplateId || !emailjsPublicKey || !emailjsPrivateKey) {
     return Response.json({ error: "Daily report secrets are not fully configured." }, { status: 500, headers: corsHeaders });
   }
 
@@ -92,13 +88,14 @@ Deno.serve(async (request) => {
   if (runWrite.error) return Response.json({ error: "Could not record report run." }, { status: 500, headers: corsHeaders });
 
   try {
-    const [orders, returns, reviews, activity] = await Promise.all([
+    const [orders, returns, reviews, enquiries, activity] = await Promise.all([
       supabase.from("orders").select("id,total,payment_status,order_status", { count: "exact" }).gte("created_at", start).lt("created_at", end),
       supabase.from("return_requests").select("id", { count: "exact", head: true }).gte("created_at", start).lt("created_at", end),
       supabase.from("product_reviews").select("id", { count: "exact", head: true }).gte("created_at", start).lt("created_at", end),
+      supabase.from("customer_enquiries").select("id", { count: "exact", head: true }).gte("created_at", start).lt("created_at", end),
       supabase.from("admin_notifications").select("event_type,title,message,created_at").gte("created_at", start).lt("created_at", end).order("created_at", { ascending: false }).limit(30),
     ]);
-    for (const result of [orders, returns, reviews, activity]) {
+    for (const result of [orders, returns, reviews, enquiries, activity]) {
       if (result.error) throw result.error;
     }
 
@@ -107,41 +104,61 @@ Deno.serve(async (request) => {
     const revenue = paidRows.reduce((sum, order) => sum + Number(order.total || 0), 0);
     const pending = orderRows.filter((order) => order.payment_status === "pending").length;
     const activityRows = activity.data ?? [];
-    const activityHtml = activityRows.length
-      ? activityRows.map((item) => `<li><strong>${escapeHtml(item.title)}</strong><br>${escapeHtml(item.message)}</li>`).join("")
-      : "<li>No recorded store activity today.</li>";
+    const activityText = activityRows.length
+      ? activityRows.map((item) => `• ${item.title}: ${item.message}`).join("\n")
+      : "No recorded store activity today.";
 
-    const subject = `Fate & Found daily store report — ${dateString}`;
-    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#242424;line-height:1.5">
-      <div style="max-width:640px;margin:0 auto;padding:24px">
-      <h1 style="font-size:24px">Fate &amp; Found</h1><h2>Daily store report</h2>
-      <p>${escapeHtml(dateString)} · New Zealand time</p>
-      <table style="width:100%;border-collapse:collapse">
-      <tr><td style="padding:10px;border-bottom:1px solid #ddd">New orders</td><td style="padding:10px;border-bottom:1px solid #ddd;text-align:right"><strong>${orderRows.length}</strong></td></tr>
-      <tr><td style="padding:10px;border-bottom:1px solid #ddd">Paid orders</td><td style="padding:10px;border-bottom:1px solid #ddd;text-align:right"><strong>${paidRows.length}</strong></td></tr>
-      <tr><td style="padding:10px;border-bottom:1px solid #ddd">Paid revenue</td><td style="padding:10px;border-bottom:1px solid #ddd;text-align:right"><strong>NZ$${revenue.toFixed(2)}</strong></td></tr>
-      <tr><td style="padding:10px;border-bottom:1px solid #ddd">Pending payments</td><td style="padding:10px;border-bottom:1px solid #ddd;text-align:right"><strong>${pending}</strong></td></tr>
-      <tr><td style="padding:10px;border-bottom:1px solid #ddd">Return requests</td><td style="padding:10px;border-bottom:1px solid #ddd;text-align:right"><strong>${returns.count ?? 0}</strong></td></tr>
-      <tr><td style="padding:10px;border-bottom:1px solid #ddd">Product reviews</td><td style="padding:10px;border-bottom:1px solid #ddd;text-align:right"><strong>${reviews.count ?? 0}</strong></td></tr>
-      </table>
-      <h3>Store activity</h3><ul>${activityHtml}</ul>
-      <p style="font-size:12px;color:#666">This automated report covers activity from midnight to midnight in Pacific/Auckland time.</p>
-      </div></body></html>`;
+    const reportText = [
+      "FATE & FOUND — DAILY STORE REPORT",
+      `Date: ${dateString} (New Zealand time)`,
+      "",
+      `New orders: ${orderRows.length}`,
+      `Paid orders: ${paidRows.length}`,
+      `Paid revenue: NZ$${revenue.toFixed(2)}`,
+      `Pending payments: ${pending}`,
+      `New enquiries: ${enquiries.count ?? 0}`,
+      `Return requests: ${returns.count ?? 0}`,
+      `Product reviews: ${reviews.count ?? 0}`,
+      "",
+      "STORE ACTIVITY",
+      activityText,
+      "",
+      "This automated report covers midnight to midnight in Pacific/Auckland time.",
+    ].join("\n");
 
-    const emailResponse = await fetch("https://api.resend.com/emails", {
+    const emailResponse = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
       method: "POST",
-      headers: { "Authorization": `Bearer ${resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: fromEmail, to: recipients, subject, html }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        service_id: emailjsServiceId,
+        template_id: emailjsTemplateId,
+        user_id: emailjsPublicKey,
+        accessToken: emailjsPrivateKey,
+        template_params: {
+          to_email: recipients,
+          report_date: dateString,
+          new_orders: String(orderRows.length),
+          paid_orders: String(paidRows.length),
+          paid_revenue: `NZ$${revenue.toFixed(2)}`,
+          pending_payments: String(pending),
+          new_enquiries: String(enquiries.count ?? 0),
+          return_requests: String(returns.count ?? 0),
+          product_reviews: String(reviews.count ?? 0),
+          activity: activityText,
+          report_text: reportText,
+          subject: `Fate & Found daily store report — ${dateString}`,
+        },
+      }),
     });
-    const emailResult = await emailResponse.json();
-    if (!emailResponse.ok) throw new Error(emailResult.message || "Email provider rejected the report.");
+    const emailResult = await emailResponse.text();
+    if (!emailResponse.ok) throw new Error(`EmailJS rejected the report (${emailResponse.status}): ${emailResult.slice(0, 300)}`);
 
     const { error: finishError } = await supabase.from("daily_email_report_runs")
       .update({ status: "sent", sent_at: new Date().toISOString(), error_message: null })
       .eq("report_date", dateString);
     if (finishError) throw finishError;
 
-    return Response.json({ sent: true, date: dateString, recipients, email_id: emailResult.id }, { headers: corsHeaders });
+    return Response.json({ sent: true, date: dateString, recipients, provider: "EmailJS" }, { headers: corsHeaders });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown email error";
     await supabase.from("daily_email_report_runs").update({ status: "failed", error_message: message.slice(0, 500) }).eq("report_date", dateString);
