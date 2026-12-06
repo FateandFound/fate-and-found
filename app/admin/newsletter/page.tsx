@@ -3,7 +3,7 @@ import {FormEvent,useCallback,useEffect,useState} from "react";
 import emailjs from "@emailjs/browser";
 import {supabase} from "@/lib/supabase";
 
-type Subscriber={id:string;email:string;status:"active"|"unsubscribed";created_at:string;consent_at:string};
+type Subscriber={id:string;email:string;status:"active"|"unsubscribed";created_at:string;consent_at:string;unsubscribe_token:string};
 type Campaign={id:string;subject:string;recipient_count:number;sent_count:number;failed_count:number;sent_at:string};
 const wait=(ms:number)=>new Promise(resolve=>window.setTimeout(resolve,ms));
 
@@ -17,7 +17,7 @@ export default function NewsletterAdmin(){
  const load=useCallback(async()=>{
   if(!supabase)return;
   const [s,c]=await Promise.all([
-   supabase.from("newsletter_subscribers").select("id,email,status,created_at,consent_at").order("created_at",{ascending:false}),
+   supabase.from("newsletter_subscribers").select("id,email,status,created_at,consent_at,unsubscribe_token").order("created_at",{ascending:false}),
    supabase.from("newsletter_campaigns").select("id,subject,recipient_count,sent_count,failed_count,sent_at").order("sent_at",{ascending:false}).limit(20)
   ]);
   if(s.error)setNotice(s.error.message);else setSubscribers((s.data||[]) as Subscriber[]);
@@ -38,7 +38,7 @@ export default function NewsletterAdmin(){
   for(let i=0;i<recipients.length;i++){
    const recipient=recipients[i];
    setProgress("Sending "+(i+1)+" of "+recipients.length+" · "+recipient.email);
-   const unsubscribeUrl=window.location.origin+"/fate-and-found/newsletter/unsubscribe/?token="+encodeURIComponent((await supabase.from("newsletter_subscribers").select("unsubscribe_token").eq("id",recipient.id).single()).data?.unsubscribe_token||"");
+   const unsubscribeUrl=window.location.origin+"/fate-and-found/newsletter/unsubscribe/?token="+encodeURIComponent(recipient.unsubscribe_token);
    try{
     await emailjs.send(serviceId,templateId,{to_email:recipient.email,customer_email:recipient.email,subject:subject.trim(),message:message.trim(),unsubscribe_url:unsubscribeUrl,customer_name:"there"},{publicKey});
     sent++;
@@ -57,7 +57,7 @@ export default function NewsletterAdmin(){
   <div className="admin-page-intro"><p className="eyebrow">CUSTOMER COMMUNICATIONS</p><h1>Newsletter <em>studio.</em></h1><p>Manage opted-in customers and send updates about new arrivals, restocks, swaps and store news.</p></div>
   {notice&&<p className="admin-message" role="status">{notice}</p>}
   <section className="admin-stat-grid newsletter-admin-stats"><article><span>ACTIVE SUBSCRIBERS</span><strong>{active}</strong><small>Customers who can receive marketing emails</small></article><article><span>TOTAL SIGN-UPS</span><strong>{subscribers.length}</strong><small>Including unsubscribed customers</small></article><article><span>CAMPAIGNS SENT</span><strong>{campaigns.length}</strong><small>Recent campaign records</small></article></section>
-  <section className="admin-editor newsletter-compose"><div className="admin-heading"><div><p className="eyebrow">SEND AN UPDATE</p><h2>Compose announcement</h2></div></div><form className="admin-form" onSubmit={sendCampaign}><label>Email subject<input required maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)}/></label><label>Message<textarea required minLength={2} maxLength={5000} rows={8} value={message} onChange={e=>setMessage(e.target.value)} placeholder={"Hi there,\n\nWe've added some new pieces to the shop...\n\nTake a look at what's new."}/></label><p className="admin-hint">The EmailJS template controls the visual design. It must include the variables: {{customer_email}}, {{subject}}, {{message}}, and {{unsubscribe_url}}. Emails are sent one at a time, with a pause between requests.</p><button className="button dark-button" disabled={busy||active===0}>{busy? "Sending…":"Send to "+active+" active subscriber(s)"}</button>{progress&&<p className="admin-hint" role="status">{progress}</p>}</form></section>
+  <section className="admin-editor newsletter-compose"><div className="admin-heading"><div><p className="eyebrow">SEND AN UPDATE</p><h2>Compose announcement</h2></div></div><form className="admin-form" onSubmit={sendCampaign}><label>Email subject<input required maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)}/></label><label>Message<textarea required minLength={2} maxLength={5000} rows={8} value={message} onChange={e=>setMessage(e.target.value)} placeholder={"Hi there,\n\nWe've added some new pieces to the shop...\n\nTake a look at what's new."}/></label><p className="admin-hint">The EmailJS template controls the visual design. It must set the recipient field to {"{{to_email}}"} and include {"{{customer_name}}"}, {"{{customer_email}}"}, {"{{subject}}"}, {"{{message}}"} and {"{{unsubscribe_url}}"} in the template. Emails are sent one at a time, with a pause between requests.</p><button className="button dark-button" disabled={busy||active===0}>{busy? "Sending…":"Send to "+active+" active subscriber(s)"}</button>{progress&&<p className="admin-hint" role="status">{progress}</p>}</form></section>
   <section className="admin-editor newsletter-subscribers"><div className="admin-heading"><div><p className="eyebrow">SUBSCRIBER LIST</p><h2>Customer subscriptions</h2></div></div>{subscribers.length===0?<p className="admin-hint">No subscribers yet. New sign-ups will appear here.</p>:<div className="newsletter-subscriber-list">{subscribers.map(s=><article key={s.id}><div><strong>{s.email}</strong><small>{s.status==="active"?"Subscribed":"Unsubscribed"} · {new Date(s.created_at).toLocaleDateString("en-NZ")}</small></div>{s.status==="active"&&<button className="text-button" onClick={()=>void unsubscribe(s.id)}>Unsubscribe</button>}</article>)}</div>}</section>
   <section className="admin-editor"><div className="admin-heading"><div><p className="eyebrow">SEND HISTORY</p><h2>Recent announcements</h2></div></div>{campaigns.length===0?<p className="admin-hint">No campaigns have been sent yet.</p>:<div className="newsletter-subscriber-list">{campaigns.map(c=><article key={c.id}><div><strong>{c.subject}</strong><small>{new Date(c.sent_at).toLocaleString("en-NZ")} · {c.sent_count} sent · {c.failed_count} failed</small></div></article>)}</div>}</section>
  </main>;
