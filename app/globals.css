@@ -840,3 +840,17 @@
 .admin-avatar-heart>img{clip-path:polygon(50% 100%,0 40%,0 25%,10% 8%,28% 0,50% 17%,72% 0,90% 8%,100% 25%,100% 40%);-webkit-clip-path:polygon(50% 100%,0 40%,0 25%,10% 8%,28% 0,50% 17%,72% 0,90% 8%,100% 25%,100% 40%)}
 .admin-avatar-flower>img{clip-path:polygon(50% 0,63% 14%,82% 5%,86% 26%,100% 40%,86% 54%,95% 75%,73% 78%,60% 100%,46% 84%,25% 95%,22% 73%,0 60%,15% 44%,5% 23%,28% 21%);-webkit-clip-path:polygon(50% 0,63% 14%,82% 5%,86% 26%,100% 40%,86% 54%,95% 75%,73% 78%,60% 100%,46% 84%,25% 95%,22% 73%,0 60%,15% 44%,5% 23%,28% 21%)}
 .admin-avatar-star>img{clip-path:polygon(50% 0,62% 35%,100% 38%,71% 61%,82% 100%,50% 77%,18% 100%,29% 61%,0 38%,38% 35%);-webkit-clip-path:polygon(50% 0,62% 35%,100% 38%,71% 61%,82% 100%,50% 77%,18% 100%,29% 61%,0 38%,38% 35%)}
+
+
+/* Avatar mask: clip the photo/fallback only; keep the online indicator outside the shape. */
+.admin-avatar{overflow:visible;clip-path:none!important;-webkit-clip-path:none!important;border-radius:0;background:transparent}
+.admin-avatar-mask{width:100%;height:100%;display:grid;place-items:center;overflow:hidden;background:#ead8d7;color:#6c4e55;font:inherit;clip-path:none;-webkit-clip-path:none}
+.admin-avatar-mask img{display:block;width:100%;height:100%;object-fit:cover}
+.admin-avatar-mask.admin-avatar-circle{border-radius:50%}
+.admin-avatar-mask.admin-avatar-square{border-radius:12px}
+.admin-avatar-mask.admin-avatar-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);-webkit-clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.admin-avatar-mask.admin-avatar-heart{clip-path:polygon(50% 100%,0 40%,0 25%,10% 8%,28% 0,50% 17%,72% 0,90% 8%,100% 25%,100% 40%);-webkit-clip-path:polygon(50% 100%,0 40%,0 25%,10% 8%,28% 0,50% 17%,72% 0,90% 8%,100% 25%,100% 40%)}
+.admin-avatar-mask.admin-avatar-flower{clip-path:polygon(50% 0,63% 14%,82% 5%,86% 26%,100% 40%,86% 54%,95% 75%,73% 78%,60% 100%,46% 84%,25% 95%,22% 73%,0 60%,15% 44%,5% 23%,28% 21%);-webkit-clip-path:polygon(50% 0,63% 14%,82% 5%,86% 26%,100% 40%,86% 54%,95% 75%,73% 78%,60% 100%,46% 84%,25% 95%,22% 73%,0 60%,15% 44%,5% 23%,28% 21%)}
+.admin-avatar-mask.admin-avatar-star{clip-path:polygon(50% 0,62% 35%,100% 38%,71% 61%,82% 100%,50% 77%,18% 100%,29% 61%,0 38%,38% 35%);-webkit-clip-path:polygon(50% 0,62% 35%,100% 38%,71% 61%,82% 100%,50% 77%,18% 100%,29% 61%,0 38%,38% 35%)}
+.admin-profile-avatar{width:88px;height:88px}
+.admin-shape-preview{width:38px;height:38px}
