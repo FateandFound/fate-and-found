@@ -646,3 +646,31 @@
 @media(prefers-reduced-motion:reduce){
  .admin-dashboard-wide *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Store policies */
+.policy-page{background:#fbf8f5;color:#292522;min-height:100vh;padding:0 5vw}
+.policy-header{min-height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e8dfd8;font-size:11px;letter-spacing:.16em;font-weight:700}
+.policy-header a{text-decoration:none;color:inherit}
+.policy-header .policy-back{font-size:10px;letter-spacing:.08em;font-weight:500}
+.policy-hero{max-width:980px;margin:0 auto;padding:92px 0 54px}
+.policy-hero h1{font-family:Georgia,serif;font-size:clamp(48px,8vw,88px);font-weight:400;letter-spacing:-.055em;line-height:.98;margin:14px 0 22px}
+.policy-hero h1 em,.policy-section h2 em{font-weight:400}
+.policy-hero>p:not(.eyebrow){max-width:650px;color:#71675f;line-height:1.8}
+.policy-status{margin-top:30px;padding:18px 20px;border:1px solid #dfd2c8;background:#f5eee8;color:#57483e!important;font-size:14px}
+.policy-index{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.policy-index a{border:1px solid #e3d8cf;border-radius:30px;padding:10px 15px;color:#4e453e;text-decoration:none;font-size:12px}
+.policy-index a:hover{background:#eee4dc}
+.policy-content{max-width:980px;margin:0 auto;border-top:1px solid #e8dfd8}
+.policy-section{padding:48px 0;border-bottom:1px solid #e8dfd8;scroll-margin-top:24px}
+.policy-section .eyebrow,.policy-contact .eyebrow{color:#9a7868}
+.policy-section h2,.policy-contact h2{font-family:Georgia,serif;font-size:clamp(29px,4vw,42px);font-weight:400;letter-spacing:-.035em;margin:8px 0 20px}
+.policy-section p{max-width:790px;color:#625a54;font-size:14px;line-height:1.9;margin:0 0 14px}
+.policy-section a{color:#765746;text-decoration:underline;text-underline-offset:3px}
+.policy-contact{padding:58px 0 72px}
+.policy-contact p:not(.eyebrow){color:#625a54;line-height:1.8}
+.policy-contact>div{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.policy-contact .button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.policy-footer{border-top:1px solid #e8dfd8;padding:22px 0 30px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:10px;letter-spacing:.12em;color:#81766e}
+.policy-footer a{color:inherit;text-decoration:none}
+@media(max-width:640px){.policy-page{padding:0 22px}.policy-hero{padding:64px 0 38px}.policy-section{padding:36px 0}.policy-section p{font-size:13px}.policy-index{gap:8px}.policy-index a{font-size:11px;padding:9px 12px}.policy-footer{font-size:9px}}
