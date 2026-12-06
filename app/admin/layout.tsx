@@ -2,6 +2,7 @@
 import {useEffect} from "react";
 import type {ReactNode} from "react";
 import {supabase} from "@/lib/supabase";
+import KhatterBubble from "./KhatterBubble";
 export default function AdminLayout({children}:{children:ReactNode}){
  useEffect(()=>{
   const client=supabase;if(!client)return;
@@ -25,5 +26,5 @@ export default function AdminLayout({children}:{children:ReactNode}){
   void client.auth.getSession().then(({data})=>{if(data.session?.user)start(data.session.user.id,data.session.user.email||"");});
   return()=>{stop();subscription.unsubscribe();};
  },[]);
- return <>{children}</>;
+ return <>{children}<KhatterBubble /></>;
 }
