@@ -146,10 +146,10 @@ export default function CustomerAccountPage() {
         </section>
         <section className="customer-account-section">
           <h2>Order history</h2>
-          {orders.length ? <div className="customer-order-list">{orders.map(order=><article key={order.id}><div><strong>{order.order_number}</strong><small>{new Date(order.created_at).toLocaleDateString("en-NZ",{dateStyle:"medium"})}</small></div><span>{order.order_status.replaceAll("_"," ")}</span><strong>${Number(order.total).toFixed(2)} {order.currency}</strong></article>)}</div> : <p>No orders are linked to this account yet. Guest orders are not automatically added to account history.</p>}
+          {orders.length ? <div className="customer-order-list">{orders.map(order=><article key={order.id}><div><strong>{order.order_number}</strong><small>{new Date(order.created_at).toLocaleDateString("en-NZ",{dateStyle:"medium"})}</small></div><span>{order.order_status.replace(/_/g," ")}</span><strong>${Number(order.total).toFixed(2)} {order.currency}</strong></article>)}</div> : <p>No orders are linked to this account yet. Guest orders are not automatically added to account history.</p>}
         </section>
       </> : <>
-        <h1>{mode === "signup" ? "Create your <em>account.</em>" : "Welcome <em>back.</em>"}</h1>
+        <h1>{mode === "signup" ? <>Create your <em>account.</em></> : <>Welcome <em>back.</em></>}</h1>
         <p className="customer-account-intro">{mode === "signup" ? "Create an account to keep your details together and view future orders. You can still shop as a guest." : "Log in to view your account and order history. You can also continue shopping as a guest."}</p>
         <form className="customer-account-form" onSubmit={submitAuth}>
           {mode === "signup" && <label>FULL NAME<input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)}/></label>}
