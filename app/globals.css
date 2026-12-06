@@ -854,3 +854,24 @@
 .admin-avatar-mask.admin-avatar-star{clip-path:polygon(50% 0,62% 35%,100% 38%,71% 61%,82% 100%,50% 77%,18% 100%,29% 61%,0 38%,38% 35%);-webkit-clip-path:polygon(50% 0,62% 35%,100% 38%,71% 61%,82% 100%,50% 77%,18% 100%,29% 61%,0 38%,38% 35%)}
 .admin-profile-avatar{width:88px;height:88px}
 .admin-shape-preview{width:38px;height:38px}
+
+
+/* Khatter message interactions */
+.khatter-message{position:relative;max-width:88%;justify-self:start;border:1px solid #eee5e0;border-radius:3px 14px 14px 14px;background:#fffdfb!important;padding:14px 15px!important}
+.khatter-message-own{position:relative;max-width:88%;justify-self:end;border:1px solid #ead9dc;border-radius:14px 3px 14px 14px;background:#f6e9eb!important;padding:14px 15px!important}
+.khatter-message-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:9px}
+.khatter-message-actions>button,.khatter-reactions button,.khatter-edit-box button,.khatter-replying button{border:0;background:transparent;color:#8e6871;padding:3px 5px;font:inherit;font-size:9px;cursor:pointer}
+.khatter-message-actions>button:hover,.khatter-reactions button:hover,.khatter-edit-box button:hover{text-decoration:underline}
+.khatter-reactions{display:inline-flex;gap:4px;margin-left:auto}
+.khatter-reactions button{border:1px solid #eadfdb;border-radius:20px;padding:3px 8px}
+.khatter-reactions button.is-active{background:#f1dfe3;border-color:#d9b8c0;color:#714d57}
+.khatter-reply-context{display:block;margin:0 0 7px!important;padding-left:9px;border-left:2px solid #c99da7;color:#8e6871!important}
+.khatter-edit-box{display:grid;gap:7px}
+.khatter-edit-box textarea{width:100%;padding:9px;border:1px solid #e4d8d2;background:#fff;color:#302725;font:inherit;font-size:12px}
+.khatter-edit-box button{justify-self:start}
+.khatter-read-state{display:block;text-align:right;color:#9a7180!important}
+.khatter-compose{display:grid;gap:8px}
+.khatter-compose>input{width:100%;min-width:0;padding:12px;border:1px solid #e4d8d2;background:#fffdfb}
+.khatter-compose>.button{justify-self:end}
+.khatter-replying{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 11px;background:#f8efec;color:#80666a;font-size:10px}
+@media(max-width:620px){.khatter-message,.khatter-message-own{max-width:100%}.khatter-reactions{margin-left:0}}
