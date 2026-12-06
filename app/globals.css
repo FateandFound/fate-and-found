@@ -886,3 +886,34 @@
 .khatter-attachment{display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;margin:8px 0;padding:8px 10px;background:#f8efec;border:1px solid #eadfdb;color:#76565f;font-size:10px;text-decoration:none;overflow-wrap:anywhere}
 .khatter-attachment img{width:54px;height:54px;object-fit:cover}
 @media(max-width:600px){.khatter-chat-tools{align-items:stretch}.khatter-chat-tools>input{min-width:100%}.khatter-compose{flex-wrap:wrap}.khatter-compose input{min-width:100%}.khatter-compose input[type=file]{min-width:0}}
+
+
+/* Khatter responsive full-screen mode and selectable chat canvas */
+.khatter-chat-section{transition:background .2s ease}
+.khatter-chat-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:18px;flex-wrap:wrap;padding:0 0 14px}
+.khatter-chat-toolbar label{display:flex;align-items:center;gap:9px;color:#817572;font-size:10px}
+.khatter-chat-toolbar select{border:1px solid #e8dcd7;background:#fffdfb;color:#574b48;padding:9px 12px;font:inherit}
+.khatter-fullscreen{position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:clamp(12px,2vw,28px)!important;overflow:auto!important;background:#f8f5f2!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.khatter-fullscreen .team-chat-layout{height:calc(100dvh - 105px);min-height:0}
+.khatter-fullscreen .team-chat-window{height:100%;min-height:0}
+.khatter-fullscreen .team-chat-messages{flex:1;min-height:0;overflow-y:auto}
+.khatter-bg-linen{background:#f7f1eb!important}
+.khatter-bg-rose{background:#f8e9ed!important}
+.khatter-bg-lavender{background:#efebf8!important}
+.khatter-bg-sage{background:#eaf0e8!important}
+.khatter-bg-sky{background:#e9f1f7!important}
+.khatter-bg-midnight{background:#252a35!important;color:#f5f1ee!important}
+.khatter-bg-midnight .khatter-message,.khatter-bg-midnight .khatter-message-own{background:#343b49!important;color:#f5f1ee!important;border-color:#4a5261!important}
+.khatter-bg-midnight .khatter-message small,.khatter-bg-midnight .khatter-message-own small{color:#c8c5cc!important}
+.khatter-bg-midnight .khatter-chat-tools{border-color:#4a5261!important}
+.khatter-bg-midnight .khatter-chat-tools input{background:#343b49!important;color:#fff!important;border-color:#596171!important}
+.khatter-bg-midnight .khatter-attachment{background:#343b49!important;color:#f5f1ee!important;border-color:#596171!important}
+.khatter-bg-midnight .khatter-compose input{background:#343b49!important;color:#fff!important;border-color:#596171!important}
+@media(max-width:700px){
+ .khatter-fullscreen{padding:10px!important}
+ .khatter-fullscreen .team-chat-layout{display:flex;flex-direction:column;height:calc(100dvh - 112px);gap:8px}
+ .khatter-fullscreen .team-chat-layout>aside{max-height:112px;overflow:auto;display:flex;gap:6px;align-items:center}
+ .khatter-fullscreen .team-chat-layout>aside h2{display:none}
+ .khatter-fullscreen .team-chat-layout>aside button{white-space:nowrap;flex:0 0 auto}
+ .khatter-fullscreen .team-chat-window{flex:1;min-height:0}
+}
