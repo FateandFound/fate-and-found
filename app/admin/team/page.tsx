@@ -19,7 +19,8 @@ export default function TeamAccessPage(){
  const [chatUsers,setChatUsers]=useState<string[]>([]),[chatTitle,setChatTitle]=useState(""),[msg,setMsg]=useState(""),[replyTo,setReplyTo]=useState<Msg|null>(null),[editingId,setEditingId]=useState(""),[editingBody,setEditingBody]=useState(""),[chatFile,setChatFile]=useState<File|null>(null),[chatSearch,setChatSearch]=useState(""),[pinnedOnly,setPinnedOnly]=useState(false),[announcement,setAnnouncement]=useState(false),[attachmentUrls,setAttachmentUrls]=useState<Record<string,string>>({}),[chatFullscreen,setChatFullscreen]=useState(false),[chatBackground,setChatBackground]=useState("linen");
  const [locationOpen,setLocationOpen]=useState(false),[location,setLocation]=useState("none"),[area,setArea]=useState("");
  useEffect(()=>{try{setSidebarCollapsed(localStorage.getItem("ff-admin-sidebar-collapsed")==="true");setChatBackground(localStorage.getItem("ff-khatter-background")||"linen");}catch{}},[]);
- function toggleSidebar(){setSidebarCollapsed(value=>{const next=!value;try{localStorage.setItem("ff-admin-sidebar-collapsed",String(next));}catch{}return next;});}\n function changeChatBackground(value:string){setChatBackground(value);try{localStorage.setItem("ff-khatter-background",value);}catch{}}
+ function toggleSidebar(){setSidebarCollapsed(value=>{const next=!value;try{localStorage.setItem("ff-admin-sidebar-collapsed",String(next));}catch{}return next;});}
+ function changeChatBackground(value:string){setChatBackground(value);try{localStorage.setItem("ff-khatter-background",value);}catch{}}
  const own=members.find(m=>m.auth_user_id===uid);
  const load=useCallback(async()=>{
   if(!supabase||!uid)return;
