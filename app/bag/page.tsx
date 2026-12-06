@@ -13,7 +13,9 @@ type Product = {
   condition: string;
   images: string[];
   status: "available" | "reserved" | "sold";
+  weight_grams: number;
 };
+type ShippingSettings = { free_shipping_threshold: number; rural_surcharge: number; weight_rates: { max_grams: number; price: number }[] };
 
 type CheckoutForm = {
   customer_name: string;
@@ -24,6 +26,7 @@ type CheckoutForm = {
   suburb: string;
   city: string;
   postcode: string;
+  shipping_rural: boolean;
   customer_note: string;
 };
 
@@ -36,6 +39,7 @@ const emptyForm: CheckoutForm = {
   suburb: "",
   city: "",
   postcode: "",
+  shipping_rural: false,
   customer_note: "",
 };
 
@@ -48,6 +52,7 @@ export default function ShoppingBagPage() {
   const [checkoutError, setCheckoutError] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const [form, setForm] = useState<CheckoutForm>(emptyForm);
+  const [shippingSettings, setShippingSettings] = useState<ShippingSettings>({ free_shipping_threshold: 100, rural_surcharge: 6, weight_rates: [{max_grams:500,price:9.5},{max_grams:1000,price:12.5},{max_grams:2000,price:15.5},{max_grams:3000,price:18.5},{max_grams:5000,price:22.5}] });
 
   useEffect(() => {
     try {
@@ -69,7 +74,7 @@ export default function ShoppingBagPage() {
     let active = true;
     supabase
       .from("products")
-      .select("id,name,category,price,size,brand,condition,images,stock_status")
+      .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
       .eq("is_published", true)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
@@ -84,7 +89,10 @@ export default function ShoppingBagPage() {
           condition: item.condition || "",
           images: item.images || [],
           status: item.stock_status,
+          weight_grams: Number(item.weight_grams) || 500,
         })));
+        const { data: settings } = await supabase.from("shipping_settings").select("free_shipping_threshold,rural_surcharge,weight_rates").eq("id", true).maybeSingle();
+        if (active && settings) setShippingSettings({ free_shipping_threshold: Number(settings.free_shipping_threshold) || 100, rural_surcharge: Number(settings.rural_surcharge) || 6, weight_rates: Array.isArray(settings.weight_rates) ? settings.weight_rates : [] });
       });
     return () => { active = false; };
   }, []);
@@ -93,6 +101,11 @@ export default function ShoppingBagPage() {
     .map((id) => products.find((product) => product.id === id))
     .filter((product): product is Product => Boolean(product));
   const subtotal = bagProducts.reduce((sum, product) => sum + product.price, 0);
+  const parcelWeight = bagProducts.reduce((sum, product) => sum + product.weight_grams, 0) + (bagProducts.length ? 150 : 0);
+  const weightRate = shippingSettings.weight_rates.slice().sort((a,b) => a.max_grams-b.max_grams).find((rate) => parcelWeight <= rate.max_grams);
+  const baseShipping = subtotal >= shippingSettings.free_shipping_threshold ? 0 : (weightRate?.price ?? null);
+  const shippingCost = form.fulfilment_method === "shipping" && baseShipping !== null ? baseShipping + (form.shipping_rural ? shippingSettings.rural_surcharge : 0) : 0;
+  const orderTotal = subtotal + shippingCost;
   const bagCategories = new Set(bagProducts.map((product) => product.category));
   const suggestions = useMemo(() => {
     const available = products.filter((product) => product.status === "available" && !bag.includes(product.id));
@@ -139,6 +152,7 @@ export default function ShoppingBagPage() {
           fulfilment_method: form.fulfilment_method,
           shipping_address: shippingAddress,
           customer_note: form.customer_note.trim() || null,
+          shipping_rural: form.fulfilment_method === "shipping" && form.shipping_rural,
           items: bagProducts.map((product) => ({ product_id: product.id, quantity: 1 })),
         },
       });
@@ -226,8 +240,8 @@ export default function ShoppingBagPage() {
             <aside className="bag-page-summary">
               <h2>Order summary</h2>
               <div className="bag-page-summary-row"><span>Subtotal</span><strong>${subtotal.toFixed(2)} NZD</strong></div>
-              <div className="bag-page-summary-row"><span>Shipping</span><span>Confirmed after request</span></div>
-              <p className="bag-page-summary-note">These are one-off pieces. Your order request does not take payment. We will contact you to confirm payment and collection or delivery details.</p>
+              <div className="bag-page-summary-row"><span>Parcel weight</span><span>{parcelWeight.toLocaleString("en-NZ")}g</span></div><div className="bag-page-summary-row"><span>Shipping</span><strong>{form.fulfilment_method === "pickup" ? "Free · collection" : baseShipping === null ? "Please contact us" : shippingCost === 0 ? "FREE" : `${shippingCost.toFixed(2)} NZD`}</strong></div><div className="bag-page-summary-row"><span>Estimated total</span><strong>${orderTotal.toFixed(2)} NZD</strong></div>
+              <p className="bag-page-summary-note">Shipping is estimated from item weights plus a 150g packaging allowance. Free standard shipping applies to orders of $100 NZD or more. Rural delivery adds a $6.00 surcharge. Parcels over 5kg require a manual quote. Payment is not taken at this stage.</p>
               {!checkoutOpen ? (
                 <button type="button" className="button dark-button" disabled={bagProducts.length === 0} onClick={() => { setCheckoutError(""); setCheckoutOpen(true); }}>Continue to checkout ↗</button>
               ) : (
@@ -247,11 +261,13 @@ export default function ShoppingBagPage() {
                       <label>SUBURB<input required autoComplete="address-level3" value={form.suburb} onChange={(event) => setForm({ ...form, suburb: event.target.value })} /></label>
                       <label>CITY<input required autoComplete="address-level2" value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })} /></label>
                       <label>POSTCODE<input required autoComplete="postal-code" value={form.postcode} onChange={(event) => setForm({ ...form, postcode: event.target.value })} /></label>
+                      <label className="bag-fulfilment-choice"><input type="checkbox" checked={form.shipping_rural} onChange={(event) => setForm({ ...form, shipping_rural: event.target.checked })} /> My delivery address is rural (+$6.00)</label>
+                      {baseShipping === null && <p className="bag-page-error">This parcel is over 5kg. Please contact us for a delivery quote before submitting.</p>}
                     </>
                   )}
                   <label>ORDER NOTE <span>(OPTIONAL)</span><textarea rows={3} maxLength={1000} value={form.customer_note} onChange={(event) => setForm({ ...form, customer_note: event.target.value })} /></label>
                   {checkoutError && <p className="bag-page-error" role="alert">{checkoutError}</p>}
-                  <button type="submit" className="button dark-button" disabled={checkoutBusy}>{checkoutBusy ? "Submitting…" : "Submit order request ↗"}</button>
+                  <button type="submit" className="button dark-button" disabled={checkoutBusy || (form.fulfilment_method === "shipping" && baseShipping === null)}>{checkoutBusy ? "Submitting…" : "Submit order request ↗"}</button>
                   <button type="button" className="text-button" onClick={() => setCheckoutOpen(false)}>Back to order summary</button>
                 </form>
               )}
