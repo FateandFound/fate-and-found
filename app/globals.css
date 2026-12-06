@@ -771,3 +771,20 @@
 .admin-presence-active i,.admin-presence-inactive i{display:block;width:7px;height:7px;border-radius:50%;background:#4b9b68}
 .admin-presence-inactive i{background:#d94b4b}
 @media(max-width:560px){.admin-login-day article{align-items:flex-start;flex-direction:column;gap:8px}}
+
+
+/* Separate live team presence in Team & Access */
+.admin-team-presence-list{display:grid;gap:0;margin-top:22px}
+.admin-team-presence-list article{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:17px 0;border-bottom:1px solid #eadfdb}
+.admin-team-presence-list article>div:first-child{display:grid;gap:5px;min-width:0}
+.admin-team-presence-list article>div:first-child strong{font-size:13px}
+.admin-team-presence-list small{font-size:10px;color:#817572;overflow-wrap:anywhere}
+.admin-presence-state{display:grid;grid-template-columns:9px auto;align-items:center;column-gap:8px;row-gap:4px;min-width:125px}
+.admin-presence-state>span{width:8px;height:8px;border-radius:50%;grid-row:1;grid-column:1}
+.admin-presence-state>strong{font-size:11px;font-weight:600;grid-row:1;grid-column:2}
+.admin-presence-state>small{grid-column:1/-1;text-align:right}
+.admin-presence-state.is-active>span{background:#398b58}
+.admin-presence-state.is-active>strong{color:#398b58}
+.admin-presence-state.is-offline>span{background:#c34b4b}
+.admin-presence-state.is-offline>strong{color:#c34b4b}
+@media(max-width:520px){.admin-team-presence-list article{align-items:flex-start;flex-direction:column}.admin-presence-state{grid-template-columns:9px auto}.admin-presence-state>small{text-align:left}}
