@@ -719,3 +719,41 @@
 .newsletter-subscriber-list article small{font-size:10px;color:#8b807b}
 .newsletter-subscriber-list article button{flex:0 0 auto}
 @media(max-width:600px){.newsletter-signup-form{padding:0 18px}.newsletter-subscriber-list article{align-items:flex-start;flex-direction:column;gap:8px}}
+
+
+/* Optional customer accounts and guest checkout */
+.header-actions .header-account-link{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#8e6871}
+.checkout-account-choice{display:grid;gap:13px;padding:20px 0}
+.checkout-account-choice h3{font:29px/1.15 'Playfair Display',serif;font-weight:400;margin:0}
+.checkout-account-choice>p:not(.eyebrow){font-size:11px;line-height:1.8;color:#817572;margin:0 0 5px}
+.checkout-account-choice .button{justify-content:center;width:100%;gap:12px}
+.checkout-account-choice .text-button{justify-self:start}
+.customer-account-page{min-height:100vh;background:#fbf7f4;color:#302725;padding:0 clamp(20px,6vw,90px);display:flex;flex-direction:column}
+.customer-account-header,.customer-account-footer{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #eadfdb;font-size:9px;letter-spacing:.15em}
+.customer-account-header>a:first-child{font:20px 'Playfair Display',serif;letter-spacing:.08em}
+.customer-account-header>a:last-child,.customer-account-footer a{font-size:10px;letter-spacing:.06em}
+.customer-account-panel{width:min(100%,680px);margin:65px auto; padding:clamp(25px,5vw,52px);background:#fffdfb;border:1px solid #eee6e1}
+.customer-account-panel h1{font:400 clamp(38px,6vw,58px)/1.08 'Playfair Display',serif;letter-spacing:-.04em;margin:0}
+.customer-account-panel h1 em,.customer-account-title h1 em{color:#b77f8d;font-weight:400}
+.customer-account-intro,.customer-account-title p{color:#817572;font-size:12px;line-height:1.8;margin:15px 0 25px}
+.customer-account-form{display:grid;gap:16px;margin-top:26px}
+.customer-account-form label{display:grid;gap:8px;font-size:9px;letter-spacing:.13em;color:#8b7774}
+.customer-account-form input{width:100%;min-height:46px;padding:12px;border:1px solid #e4d8d2;background:#fff;color:#302725;font-size:13px;letter-spacing:0}
+.customer-account-form input[readonly]{background:#f7f2ef;color:#827773}
+.customer-account-form .button{justify-self:start}
+.customer-account-switch{margin-top:24px;padding-top:18px;border-top:1px solid #eee6e1}
+.customer-account-switch button,.customer-forgot-password{border:0;background:none;padding:0;color:#8e6871;font-size:10px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.customer-forgot-password{margin-top:17px}
+.customer-account-message,.customer-account-error{font-size:11px;line-height:1.7;margin-top:18px}
+.customer-account-message{color:#5f735c}.customer-account-error{color:#a34c4c}
+.customer-account-title{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.customer-account-title p{margin-bottom:0}
+.customer-account-section{margin-top:35px;padding-top:25px;border-top:1px solid #eee6e1}
+.customer-account-section h2{font:26px 'Playfair Display',serif;font-weight:400;margin:0 0 18px}
+.customer-order-list{display:grid}
+.customer-order-list article{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:18px;padding:15px 0;border-bottom:1px solid #eee6e1;font-size:10px}
+.customer-order-list article>div{display:grid;gap:5px}.customer-order-list small{color:#8b807b}
+.customer-order-list article>span{text-transform:capitalize;color:#8e6871}
+.customer-account-section>p{color:#817572;font-size:11px;line-height:1.8}
+.customer-account-footer{margin-top:auto;border-top:1px solid #eadfdb;border-bottom:0}
+@media(max-width:560px){.customer-account-page{padding:0 16px}.customer-account-panel{margin:30px auto;padding:23px 18px}.customer-account-title{align-items:flex-start;flex-direction:column}.customer-order-list article{grid-template-columns:1fr auto}.customer-order-list article>strong{grid-column:2;grid-row:1}.customer-account-footer,.customer-account-header{font-size:8px}}
