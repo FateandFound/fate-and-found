@@ -1,9 +1,34 @@
 "use client";
 import {useEffect,useState} from "react";
 import {supabase,supabaseConfigError} from "@/lib/supabase";
+
+const primaryLinks=[
+ {label:"Overview",href:"/fate-and-found/admin/",icon:"⌂"},
+ {label:"Orders",href:"/fate-and-found/admin/orders/",icon:"▤"},
+ {label:"Products & inventory",href:"/fate-and-found/admin/products/",icon:"◇"},
+ {label:"Customers",href:"/fate-and-found/admin/customers/",icon:"♙"},
+ {label:"Sellers & swaps",href:"/fate-and-found/admin/sellers-swaps/",icon:"↔"},
+ {label:"Shipping & dispatch",href:"/fate-and-found/admin/shipping/",icon:"⌁"},
+ {label:"Reviews",href:"/fate-and-found/admin/reviews/",icon:"☆"},
+ {label:"Notifications",href:"/fate-and-found/admin/notifications/",icon:"♧"}
+];
+const moreLinks=[
+ {label:"Sales analytics",href:"/fate-and-found/admin/analytics/",note:"Performance and reporting"},
+ {label:"Clothing intake",href:"/fate-and-found/admin/intake/",note:"Incoming stock and preparation"},
+ {label:"Returns & refunds",href:"/fate-and-found/admin/returns/",note:"Customer care"},
+ {label:"Style Archive",href:"/fate-and-found/admin/style-archive/",note:"Campaigns and editorial"},
+ {label:"Shopping guides",href:"/fate-and-found/admin/guides/",note:"Size and condition guides"},
+ {label:"Homepage & theme",href:"/fate-and-found/admin/experience/",note:"Website appearance and music"}
+];
+
 export default function AdminDashboard(){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[signedIn,setSignedIn]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const [stats,setStats]=useState({products:0,available:0,orders:0,active:0});
+ const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
+ const [moreOpen,setMoreOpen]=useState(false);
+ useEffect(()=>{try{setSidebarCollapsed(localStorage.getItem("ff-admin-sidebar-collapsed")==="true");setMoreOpen(localStorage.getItem("ff-admin-more-open")==="true");}catch{}},[]);
+ function toggleSidebar(){setSidebarCollapsed(value=>{const next=!value;try{localStorage.setItem("ff-admin-sidebar-collapsed",String(next));}catch{}return next;});}
+ function toggleMore(open:boolean){setMoreOpen(open);try{localStorage.setItem("ff-admin-more-open",String(open));}catch{}}
  async function loadStats(){if(!supabase)return;const [p,o]=await Promise.all([supabase.from("products").select("id,stock_status",{count:"exact"}),supabase.from("orders").select("id,order_status",{count:"exact"})]);if(p.error)throw p.error;if(o.error)throw o.error;setStats({products:p.count||0,available:(p.data||[]).filter(x=>x.stock_status==="available").length,orders:o.count||0,active:(o.data||[]).filter(x=>!["completed","cancelled"].includes(x.order_status)).length});}
  async function checkAdmin(){if(!supabase)return;const {data,error}=await supabase.rpc("is_fate_found_admin");if(error)throw error;setAllowed(data===true);if(data===true)await loadStats();else setMessage("This account is signed in but is not authorised to manage Fate & Found.");}
  useEffect(()=>{let live=true;(async()=>{if(!supabase){setMessage(supabaseConfigError||"Supabase is not configured.");setReady(true);return;}try{const {data}=await supabase.auth.getSession();if(data.session){setSignedIn(true);await checkAdmin();}}catch(e){setMessage(e instanceof Error?e.message:"Could not load dashboard.");}finally{if(live)setReady(true);}})();return()=>{live=false;};},[]);
@@ -12,25 +37,29 @@ export default function AdminDashboard(){
  if(!ready)return <main className="admin-page"><p>Loading dashboard…</p></main>;
  if(!supabase)return <main className="admin-page"><section className="admin-login"><h1>Admin setup</h1><p>{message}</p></section></main>;
  if(!signedIn||!allowed)return <main className="admin-page"><div className="admin-top"><a href="/fate-and-found/">← Back to shop</a><span>FATE &amp; FOUND · ADMIN</span></div><section className="admin-login"><p className="eyebrow">PRIVATE STORE MANAGEMENT</p><h1>Fate &amp; Found <em>admin.</em></h1><p>Sign in to manage your store.</p>{!signedIn?<form onSubmit={signIn}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="button dark-button" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>:<button className="button outline-button" onClick={signOut}>Sign out</button>}{message&&<p className="admin-message" role="status">{message}</p>}</section></main>;
- return <main className="admin-page admin-dashboard-page">
-  <header className="admin-top admin-dashboard-top"><a href="/fate-and-found/">← View shop</a><span>FATE &amp; FOUND · STORE MANAGEMENT</span><button className="text-button" onClick={signOut}>Sign out</button></header>
-  <section className="admin-welcome"><div><p className="eyebrow">YOUR STORE AT A GLANCE</p><h1>Good morning.<br/><em>Let’s get organised.</em></h1><p>Manage orders, products and the look of your store from one place.</p></div><div className="admin-welcome-mark">F&amp;F</div></section>
-  {message&&<p className="admin-message" role="status">{message}</p>}
-  <section className="admin-stat-grid"><article><span>PRODUCTS LISTED</span><strong>{stats.products}</strong><small>{stats.available} currently available</small></article><article><span>TOTAL ORDERS</span><strong>{stats.orders}</strong><small>{stats.active} active orders</small></article><article><span>ORDERS IN PROGRESS</span><strong>{stats.active}</strong><small>Not yet completed or cancelled</small></article></section>
-  <section className="admin-section-block"><div className="admin-section-heading"><p className="eyebrow">STORE MANAGEMENT</p><h2>What would you like to do?</h2></div><div className="admin-nav-grid">
-   <a href="/fate-and-found/admin/notifications/"><span>00 · STORE ACTIVITY</span><strong>Notifications &amp; daily updates <b>↗</b></strong><small>Review new store alerts and today’s activity summary.</small></a>
-   <a href="/fate-and-found/admin/orders/"><span>01 · SALES</span><strong>Orders <b>↗</b></strong><small>Review customer orders, payments and fulfilment.</small></a>
-   <a href="/fate-and-found/admin/shipping/"><span>02 · FULFILMENT</span><strong>Shipping &amp; dispatch <b>↗</b></strong><small>Manage courier details, tracking references and dispatch status.</small></a>
-   <a href="/fate-and-found/admin/analytics/"><span>03 · PERFORMANCE</span><strong>Sales analytics <b>↗</b></strong><small>Track paid revenue, order activity and top-selling pieces.</small></a>
-   <a href="/fate-and-found/admin/intake/"><span>04 · STOCK OPERATIONS</span><strong>Clothing intake <b>↗</b></strong><small>Record incoming pieces, condition checks and preparation.</small></a>
-   <a href="/fate-and-found/admin/sellers-swaps/"><span>05 · COMMUNITY</span><strong>Sellers &amp; swaps <b>↗</b></strong><small>Track seller submissions, swap offers, item values and store credit.</small></a>
-   <a href="/fate-and-found/admin/customers/"><span>06 · RELATIONSHIPS</span><strong>Customers <b>↗</b></strong><small>View customer details, repeat orders and purchase history.</small></a>
-   <a href="/fate-and-found/admin/reviews/"><span>07 · CUSTOMER EXPERIENCE</span><strong>Reviews &amp; ratings <b>↗</b></strong><small>Moderate customer feedback before it appears on product pages.</small></a>
-   <a href="/fate-and-found/admin/returns/"><span>08 · CUSTOMER CARE</span><strong>Returns &amp; refunds <b>↗</b></strong><small>Review customer return requests and record decisions.</small></a>
-   <a href="/fate-and-found/admin/products/"><span>07 · CATALOGUE</span><strong>Products <b>↗</b></strong><small>Add clothing, update prices, photos and availability.</small></a>
-   <a href="/fate-and-found/admin/style-archive/"><span>09 · EDITORIAL</span><strong>Style Archive <b>↗</b></strong><small>Manage model profiles, campaigns and looks.</small></a>
-   <a href="/fate-and-found/admin/guides/"><span>09 · CUSTOMER EXPERIENCE</span><strong>Shopping Guides <b>↗</b></strong><small>Edit the public size guide and product condition descriptions.</small></a>
-   <a href="/fate-and-found/admin/experience/"><span>10 · WEBSITE</span><strong>Homepage &amp; theme <b>↗</b></strong><small>Change the appearance, music and homepage films.</small></a>
-  </div></section><p className="admin-dashboard-foot">FATE &amp; FOUND · PRIVATE ADMINISTRATION</p>
+ return <main className={`admin-page admin-dashboard-page ${sidebarCollapsed?"admin-sidebar-collapsed":""}`}>
+  <aside className="admin-sidebar">
+   <a className="admin-sidebar-brand" href="/fate-and-found/admin/"><span className="admin-sidebar-monogram">F&amp;F</span><span className="admin-sidebar-brand-copy"><strong>Fate &amp; Found</strong><small>PRIVATE ADMINISTRATION</small></span></a>
+   <div className="admin-sidebar-caption">WORKSPACE</div>
+   <nav className="admin-sidebar-nav" aria-label="Main administration">
+    {primaryLinks.map(link=><a key={link.label} href={link.href} className={link.label==="Overview"?"is-current":""} title={sidebarCollapsed?link.label:undefined}><span className="admin-sidebar-icon" aria-hidden="true">{link.icon}</span><span className="admin-sidebar-label">{link.label}</span></a>)}
+   </nav>
+   <div className="admin-sidebar-divider"/>
+   <details className="admin-sidebar-more" open={moreOpen} onToggle={event=>toggleMore(event.currentTarget.open)}>
+    <summary><span className="admin-sidebar-icon" aria-hidden="true">＋</span><span className="admin-sidebar-label">More management</span><span className="admin-sidebar-chevron">⌄</span></summary>
+    <nav aria-label="More management">{moreLinks.map(link=><a key={link.label} href={link.href}><span className="admin-sidebar-label">{link.label}</span><small>{link.note}</small></a>)}</nav>
+   </details>
+   <div className="admin-sidebar-bottom"><a href="/fate-and-found/" title={sidebarCollapsed?"View storefront":undefined}><span className="admin-sidebar-icon">↗</span><span className="admin-sidebar-label">View storefront</span></a><button type="button" onClick={toggleSidebar}><span className="admin-sidebar-icon">{sidebarCollapsed?"»":"«"}</span><span className="admin-sidebar-label">Collapse sidebar</span></button></div>
+  </aside>
+  <section className="admin-dashboard-main">
+   <header className="admin-dashboard-top"><div><span className="admin-top-kicker">FATE &amp; FOUND</span><span className="admin-top-divider">/</span><span>OVERVIEW</span></div><button className="text-button" onClick={signOut}>Sign out</button></header>
+   <div className="admin-dashboard-content">
+    <section className="admin-welcome"><div><p className="eyebrow">YOUR STORE AT A GLANCE</p><h1>Good morning.<br/><em>Let’s get organised.</em></h1><p>Manage the day-to-day running of your store from one place.</p></div><div className="admin-welcome-mark">F&amp;F</div></section>
+    {message&&<p className="admin-message" role="status">{message}</p>}
+    <section className="admin-stat-grid"><article><span>PRODUCTS LISTED</span><strong>{stats.products}</strong><small>{stats.available} currently available</small></article><article><span>TOTAL ORDERS</span><strong>{stats.orders}</strong><small>{stats.active} active orders</small></article><article><span>ORDERS IN PROGRESS</span><strong>{stats.active}</strong><small>Not yet completed or cancelled</small></article></section>
+    <section className="admin-dashboard-shortcuts"><div className="admin-section-heading"><p className="eyebrow">QUICK ACCESS</p><h2>Your everyday tools</h2></div><div className="admin-shortcut-grid"><a href="/fate-and-found/admin/orders/"><span>01 / SALES</span><strong>View orders <b>↗</b></strong><small>Check new purchases and fulfilment.</small></a><a href="/fate-and-found/admin/products/"><span>02 / CATALOGUE</span><strong>Manage products <b>↗</b></strong><small>Add pieces and update availability.</small></a><a href="/fate-and-found/admin/notifications/"><span>03 / STORE ACTIVITY</span><strong>Notifications <b>↗</b></strong><small>See alerts and daily updates.</small></a><a href="/fate-and-found/admin/shipping/"><span>04 / DISPATCH</span><strong>Shipping desk <b>↗</b></strong><small>Keep deliveries moving.</small></a></div></section>
+    <footer className="admin-dashboard-foot">FATE &amp; FOUND · PRIVATE ADMINISTRATION</footer>
+   </div>
+  </section>
  </main>;
 }
