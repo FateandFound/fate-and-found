@@ -957,3 +957,30 @@
  .khatter-minimised-dock{right:8px;bottom:8px;max-width:calc(100vw - 16px)}
  .khatter-minimised-dock button{max-width:170px;padding:9px 12px}
 }
+
+/* Persistent draggable Khatter launcher across admin pages */
+.khatter-global-widget{position:fixed;right:24px;bottom:24px;z-index:12000;font-family:'DM Sans',sans-serif}
+.khatter-global-bubble{position:relative;display:grid;place-items:center;width:58px;height:58px;border:1px solid #e4d5d0;border-radius:50%;background:#76565f;color:#fff;box-shadow:0 8px 28px rgba(48,37,34,.24);font-size:23px;cursor:grab;touch-action:none}
+.khatter-global-bubble:active{cursor:grabbing}
+.khatter-global-bubble b{position:absolute;right:-3px;top:-4px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:20px;background:#b54d60;color:white;font-size:10px}
+.khatter-global-panel{position:absolute;right:0;bottom:72px;width:min(390px,calc(100vw - 24px));height:min(510px,calc(100dvh - 110px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #e7d9d4;border-radius:16px;background:#fffdfb;color:#493e3b;box-shadow:0 18px 60px rgba(48,37,34,.22)}
+.khatter-global-panel>header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #eee4e0}
+.khatter-global-panel>header>div{display:grid;gap:2px}.khatter-global-panel>header strong{font:19px 'Playfair Display',serif}.khatter-global-panel>header small{font-size:10px;color:#927e79}
+.khatter-global-panel>header button{border:0;background:none;color:#76565f;font-size:24px;cursor:pointer}
+.khatter-global-content{display:grid;grid-template-columns:125px minmax(0,1fr);flex:1;min-height:0}
+.khatter-global-content>aside{overflow:auto;padding:8px;border-right:1px solid #eee4e0}
+.khatter-global-content>aside button{display:block;width:100%;padding:9px 8px;border:0;border-radius:8px;background:transparent;text-align:left;color:#594b47;font-size:11px;cursor:pointer}
+.khatter-global-content>aside button.active{background:#f4e9e6;color:#76565f}
+.khatter-global-content>aside p,.khatter-global-content>main>p{padding:10px;font-size:11px;color:#927e79}
+.khatter-global-content>main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.khatter-global-messages{display:flex;flex:1;flex-direction:column;gap:8px;overflow:auto;padding:12px}
+.khatter-global-messages article{align-self:flex-start;max-width:88%;padding:8px 10px;border-radius:11px;background:#f4eeeb;overflow-wrap:anywhere}
+.khatter-global-messages article.mine{align-self:flex-end;background:#eadde0}
+.khatter-global-messages article p{margin:0;font-size:12px;white-space:pre-wrap}
+.khatter-global-messages article small{display:block;margin-top:4px;font-size:9px;color:#927e79;text-align:right}
+.khatter-global-content>main form{display:flex;gap:6px;padding:10px;border-top:1px solid #eee4e0}
+.khatter-global-content>main form input{flex:1;min-width:0;padding:9px;border:1px solid #e7d9d4;border-radius:8px;background:#fff;color:#493e3b;font:12px 'DM Sans',sans-serif}
+.khatter-global-content>main form button{padding:8px 11px;border:0;border-radius:8px;background:#76565f;color:white;font-size:11px;cursor:pointer}
+.khatter-global-panel>footer{padding:10px 14px;border-top:1px solid #eee4e0;text-align:center}
+.khatter-global-panel>footer a{color:#76565f;font-size:11px;text-decoration:none}
+@media(max-width:600px){.khatter-global-panel{right:-4px;width:calc(100vw - 16px);height:min(480px,calc(100dvh - 100px))}.khatter-global-content{grid-template-columns:105px minmax(0,1fr)}}
