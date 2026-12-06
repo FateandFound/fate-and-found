@@ -9,7 +9,7 @@ type Product = {
   images: string[]; stock_status: "available" | "reserved" | "sold"; is_published: boolean;
 };
 const categories = ["Tops", "Bottoms", "Dresses", "Knitwear", "Outerwear", "Shoes", "Accessories"];
-const conditions = ["New", "Like New", "Good", "Fair"];
+const conditions = ["New", "Excellent", "Very Good", "Good", "Fair", "Like New"];
 const emptyForm = { name:"", description:"", price:"", category:"Tops", brand:"", size:"", condition:"Good", stock_status:"available" as Product["stock_status"], is_published:false };
 
 export default function AdminPage() {
