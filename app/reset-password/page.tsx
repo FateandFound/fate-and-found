@@ -65,13 +65,13 @@ export default function ResetPasswordPage() {
     setUpdated(true);
     setPassword("");
     setConfirmPassword("");
-    setMessage("Your password has been updated. You can now sign in to your admin dashboard.");
+    setMessage("Your password has been updated. You can now sign in to your account.");
   }
 
   return (
     <main className="admin-page">
       <div className="admin-top">
-        <a href="/fate-and-found/admin/">← Back to admin</a>
+        <a href="/fate-and-found/account/">← Back to admin</a>
         <span>FATE &amp; FOUND · PASSWORD RESET</span>
       </div>
       <section className="admin-login">
@@ -82,13 +82,13 @@ export default function ResetPasswordPage() {
         ) : updated ? (
           <>
             <p className="admin-message" role="status">{message}</p>
-            <a className="button dark-button" href="/fate-and-found/admin/">Return to admin sign in</a>
+            <a className="button dark-button" href="/fate-and-found/account/">Return to admin sign in</a>
           </>
         ) : !hasSession ? (
           <>
-            <p>This reset link is missing or has expired. Request a new password reset email from the admin sign-in page, then open the newest email.</p>
+            <p>This reset link is missing or has expired. Request a new password reset email from the customer account page, then open the newest email.</p>
             {message && <p className="admin-message" role="status">{message}</p>}
-            <a className="button dark-button" href="/fate-and-found/admin/">Back to admin sign in</a>
+            <a className="button dark-button" href="/fate-and-found/account/">Back to admin sign in</a>
           </>
         ) : (
           <>
