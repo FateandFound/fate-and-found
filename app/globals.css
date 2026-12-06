@@ -418,3 +418,15 @@
 .condition-grade-list p{margin:0}
 .guides-admin-form textarea{min-height:110px;resize:vertical}
 @media(max-width:650px){.shop-guide-links{justify-content:flex-start;flex-wrap:wrap}.guide-link-grid,.guide-measure-grid{grid-template-columns:1fr}.guides-page-content{padding:50px 5%}.guides-page-content h1{font-size:43px}.guide-panel{padding:22px}.condition-grade-list article{grid-template-columns:1fr;gap:5px}}
+
+/* Admin notifications centre */
+.admin-notification-actions{display:flex;gap:16px;flex-wrap:wrap}
+.admin-notification-list{display:grid;gap:0}
+.admin-notification-list article{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:20px 0;border-top:1px solid var(--line)}
+.admin-notification-list article.is-unread{background:#fffaf7;padding-left:14px;padding-right:14px}
+.admin-notification-list article h3{font:400 21px 'Playfair Display',serif;margin:7px 0}
+.admin-notification-list article p{font-size:11px;line-height:1.7;color:var(--muted);margin:0 0 8px}
+.admin-notification-list article a{font-size:10px;text-decoration:underline;text-underline-offset:3px;color:#9b6f79}
+.admin-notification-type{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.admin-notification-list article>button{white-space:nowrap}
+@media(max-width:650px){.admin-notification-list article{gap:10px;flex-direction:column}.admin-notification-actions{gap:8px}}
