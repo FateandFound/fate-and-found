@@ -32,6 +32,10 @@ export default function CustomerAccountPage() {
     const user = sessionData.session?.user;
     if (!user) { setUserEmail(""); setOrders([]); setSessionReady(true); return; }
     setUserEmail(user.email || "");
+    if (new URLSearchParams(window.location.search).get("returnTo") === "checkout") {
+      window.location.href = "/fate-and-found/?checkout=1";
+      return;
+    }
     const [{ data: profile }, { data: orderRows, error: orderError }] = await Promise.all([
       supabase.from("customer_profiles").select("full_name,phone").eq("user_id", user.id).maybeSingle(),
       supabase.from("orders").select("id,order_number,order_status,payment_status,total,currency,created_at").eq("customer_user_id", user.id).order("created_at", { ascending: false })
@@ -44,6 +48,8 @@ export default function CustomerAccountPage() {
   }
 
   useEffect(() => {
+    const requestedMode = new URLSearchParams(window.location.search).get("mode");
+    if (requestedMode === "signup" || requestedMode === "login") setMode(requestedMode);
     if (!supabase) { setSessionReady(true); setError("Customer accounts are temporarily unavailable."); return; }
     const { data: listener } = supabase.auth.onAuthStateChange(() => { void loadAccount(); });
     void loadAccount();
@@ -57,7 +63,7 @@ export default function CustomerAccountPage() {
     try {
       if (mode === "signup") {
         if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
-        const redirectTo = window.location.origin + "/fate-and-found/account/";
+        const redirectTo = window.location.origin + "/fate-and-found/account/" + (new URLSearchParams(window.location.search).get("returnTo") === "checkout" ? "?returnTo=checkout" : "");
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -104,6 +110,16 @@ export default function CustomerAccountPage() {
     setBusy(false);
   }
 
+  async function requestPasswordReset() {
+    if (!supabase) return;
+    if (!email.trim()) { setError("Enter your email address first, then request a reset link."); return; }
+    setBusy(true); setError(""); setMessage("");
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/fate-and-found/reset-password/" });
+    setBusy(false);
+    if (resetError) setError(resetError.message);
+    else setMessage("If an account exists for that email, a password reset link has been sent.");
+  }
+
   async function signOut() {
     if (!supabase) return;
     await supabase.auth.signOut();
@@ -141,6 +157,7 @@ export default function CustomerAccountPage() {
           <label>PASSWORD<input required type="password" minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label>
           <button className="button dark-button" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Log in"}</button>
         </form>
+        {mode === "login" && <button type="button" className="customer-forgot-password" disabled={busy} onClick={requestPasswordReset}>Forgot your password?</button>}
         <div className="customer-account-switch"><button type="button" onClick={()=>{setMode(mode === "login" ? "signup" : "login");setError("");setMessage("");}}>{mode === "login" ? "New to Fate & Found? Create an account" : "Already have an account? Log in"}</button></div>
       </>}
       {message && <p className="customer-account-message" role="status">{message}</p>}
