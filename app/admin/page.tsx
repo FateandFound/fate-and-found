@@ -12,6 +12,7 @@ const operationsLinks=[
  {label:"Sellers & swaps",href:"/fate-and-found/admin/sellers-swaps/",note:"Seller accounts and clothing swaps"},
  {label:"Shipping & dispatch",href:"/fate-and-found/admin/shipping/",note:"Prepare and track deliveries"},
  {label:"Reviews",href:"/fate-and-found/admin/reviews/",note:"Customer feedback"},
+ {label:"Enquiries",href:"/fate-and-found/admin/enquiries/",note:"Customer messages and follow-up"},
  {label:"Notifications",href:"/fate-and-found/admin/notifications/",note:"Alerts and daily updates"}
 ];
 const moreLinks=[
