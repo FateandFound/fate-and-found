@@ -70,9 +70,10 @@ export default function ShoppingBagPage() {
   }, [bag, loaded]);
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let active = true;
-    supabase
+    client
       .from("products")
       .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
       .eq("is_published", true)
@@ -91,7 +92,7 @@ export default function ShoppingBagPage() {
           status: item.stock_status,
           weight_grams: Number(item.weight_grams) || 500,
         })));
-        const { data: settings } = await supabase.from("shipping_settings").select("free_shipping_threshold,rural_surcharge,weight_rates").eq("id", true).maybeSingle();
+        const { data: settings } = await client.from("shipping_settings").select("free_shipping_threshold,rural_surcharge,weight_rates").eq("id", true).maybeSingle();
         if (active && settings) setShippingSettings({ free_shipping_threshold: Number(settings.free_shipping_threshold) || 100, rural_surcharge: Number(settings.rural_surcharge) || 6, weight_rates: Array.isArray(settings.weight_rates) ? settings.weight_rates : [] });
       });
     return () => { active = false; };
