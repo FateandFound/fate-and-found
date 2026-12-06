@@ -769,5 +769,5 @@
 .admin-presence-active,.admin-presence-inactive{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:10px}
 .admin-presence-active{color:#36734d}.admin-presence-inactive{color:#938985}
 .admin-presence-active i,.admin-presence-inactive i{display:block;width:7px;height:7px;border-radius:50%;background:#4b9b68}
-.admin-presence-inactive i{background:#aaa19d}
+.admin-presence-inactive i{background:#d94b4b}
 @media(max-width:560px){.admin-login-day article{align-items:flex-start;flex-direction:column;gap:8px}}
