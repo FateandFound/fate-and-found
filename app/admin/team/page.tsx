@@ -9,6 +9,7 @@ type Msg={id:string;sender_id:string;body:string;created_at:string};
 const fmt=(s:string)=>new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",dateStyle:"medium",timeStyle:"short"}).format(new Date(s));
 export default function TeamAccessPage(){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[uid,setUid]=useState(""),[email,setEmail]=useState("");
+ const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
  const [members,setMembers]=useState<Member[]>([]),[activity,setActivity]=useState<Activity[]>([]),[tasks,setTasks]=useState<Task[]>([]),[chats,setChats]=useState<Chat[]>([]),[msgs,setMsgs]=useState<Msg[]>([]);
  const [tab,setTab]=useState("activity"),[chatId,setChatId]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [inviteEmail,setInviteEmail]=useState(""),[taskTitle,setTaskTitle]=useState(""),[taskDesc,setTaskDesc]=useState(""),[taskShared,setTaskShared]=useState(false),[taskDue,setTaskDue]=useState(""),[taskUsers,setTaskUsers]=useState<string[]>([]);
