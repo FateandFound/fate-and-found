@@ -1,71 +1,59 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 import {supabase} from "@/lib/supabase";
-
-type Member={email:string;display_name:string;role:"owner"|"employee";is_active:boolean;invited_at:string};
-type Presence={last_seen_at:string|null;logged_in_at:string};
+type Member={email:string;display_name:string;role:"owner"|"employee";is_active:boolean;invited_at:string;auth_user_id:string|null};
+type Activity={id:string;actor_name:string;actor_email:string;action:string;details:string;location_label:string|null;created_at:string};
+type Task={id:string;title:string;description:string;is_shared:boolean;created_by:string;due_at:string|null;completed_at:string|null};
+type Chat={id:string;title:string;is_group:boolean;created_at:string};
+type Msg={id:string;sender_id:string;body:string;created_at:string};
+const fmt=(s:string)=>new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",dateStyle:"medium",timeStyle:"short"}).format(new Date(s));
 export default function TeamAccessPage(){
- const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[members,setMembers]=useState<Member[]>([]),[presence,setPresence]=useState<Record<string,Presence>>({});
- const [email,setEmail]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[uid,setUid]=useState(""),[email,setEmail]=useState("");
+ const [members,setMembers]=useState<Member[]>([]),[activity,setActivity]=useState<Activity[]>([]),[tasks,setTasks]=useState<Task[]>([]),[chats,setChats]=useState<Chat[]>([]),[msgs,setMsgs]=useState<Msg[]>([]);
+ const [tab,setTab]=useState("activity"),[chatId,setChatId]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [inviteEmail,setInviteEmail]=useState(""),[taskTitle,setTaskTitle]=useState(""),[taskDesc,setTaskDesc]=useState(""),[taskShared,setTaskShared]=useState(false),[taskDue,setTaskDue]=useState(""),[taskUsers,setTaskUsers]=useState<string[]>([]);
+ const [chatUsers,setChatUsers]=useState<string[]>([]),[chatTitle,setChatTitle]=useState(""),[msg,setMsg]=useState("");
+ const [locationOpen,setLocationOpen]=useState(false),[location,setLocation]=useState("none"),[area,setArea]=useState("");
+ const own=members.find(m=>m.auth_user_id===uid);
  const load=useCallback(async()=>{
-  if(!supabase)return;
-  const [{data,error},{data:logins,error:loginError}]=await Promise.all([supabase.from("team_members").select("email,display_name,role,is_active,invited_at").order("role").order("email"),supabase.from("admin_login_history").select("email,logged_in_at,last_seen_at").order("logged_in_at",{ascending:false}).limit(500)]);
-  if(error){setError(error.message);return;}
-  if(loginError){setError(loginError.message);return;}
-  setMembers((data||[]) as Member[]);
-  const latest:Record<string,Presence>={};
-  for(const login of logins||[]){const key=login.email.toLowerCase();if(!latest[key])latest[key]={last_seen_at:login.last_seen_at,logged_in_at:login.logged_in_at};}
-  setPresence(latest);
- },[]);
- useEffect(()=>{(async()=>{
-  if(!supabase){setReady(true);return;}
-  const {data}=await supabase.auth.getSession();
-  if(data.session){
-   const {data:admin}=await supabase.rpc("is_fate_found_admin");
-   if(admin===true){setAllowed(true);await load();}
-  }
-  setReady(true);
- })();},[load]);
- async function invite(event:React.FormEvent<HTMLFormElement>){
-  event.preventDefault();if(!supabase)return;
-  setBusy(true);setMessage("");setError("");
-  const {data,error}=await supabase.functions.invoke("manage-team-access",{body:{action:"invite",email}});
-  if(error)setError(error.message);
-  else if(data?.error)setError(data.error);
-  else{setMessage(data?.message||"Employee invitation processed.");setEmail("");await load();}
-  setBusy(false);
- }
- async function remove(emailToRemove:string){
-  if(!supabase||!window.confirm("Remove this employee's Fate & Found dashboard access?"))return;
-  setBusy(true);setMessage("");setError("");
-  const {data,error}=await supabase.functions.invoke("manage-team-access",{body:{action:"remove",email:emailToRemove}});
-  if(error)setError(error.message);
-  else if(data?.error)setError(data.error);
-  else{setMessage(data?.message||"Employee access removed.");await load();}
-  setBusy(false);
- }
+  if(!supabase||!uid)return;
+  const [m,a,t,c,p]=await Promise.all([
+   supabase.from("team_members").select("email,display_name,role,is_active,invited_at,auth_user_id").order("role").order("email"),
+   supabase.from("team_activity_log").select("id,actor_name,actor_email,action,details,location_label,created_at").order("created_at",{ascending:false}).limit(100),
+   supabase.from("team_tasks").select("id,title,description,is_shared,created_by,due_at,completed_at").order("created_at",{ascending:false}),
+   supabase.from("team_conversations").select("id,title,is_group,created_at").order("created_at",{ascending:false}),
+   supabase.from("team_location_preferences").select("share_location,location_precision").eq("user_id",uid).maybeSingle()
+  ]);
+  if(m.error)setError(m.error.message);else setMembers((m.data||[]) as Member[]);
+  if(a.error)setError(a.error.message);else setActivity((a.data||[]) as Activity[]);
+  if(t.error)setError(t.error.message);else setTasks((t.data||[]) as Task[]);
+  if(c.error)setError(c.error.message);else setChats((c.data||[]) as Chat[]);
+  if(p.data)setLocation(p.data.share_location?p.data.location_precision:"none");else setLocationOpen(true);
+ },[uid]);
+ useEffect(()=>{(async()=>{if(!supabase){setReady(true);return;}const s=await supabase.auth.getSession();if(s.data.session){setUid(s.data.session.user.id);setEmail(s.data.session.user.email||"");const a=await supabase.rpc("is_fate_found_admin");setAllowed(a.data===true);}setReady(true);})();},[]);
+ useEffect(()=>{if(allowed&&uid)void load();},[allowed,uid,load]);
+ useEffect(()=>{if(!supabase||!chatId)return;supabase.from("team_messages").select("id,sender_id,body,created_at").eq("conversation_id",chatId).order("created_at").then(r=>{if(r.error)setError(r.error.message);else setMsgs((r.data||[]) as Msg[]);});},[chatId]);
+ async function log(action:string,details:string,place:string|null=null){if(!supabase||!uid)return;const r=await supabase.from("team_activity_log").insert({user_id:uid,actor_email:email,actor_name:own?.display_name||email,action,details,location_label:place,location_precision:place?"approximate":"none"});if(r.error)setError(r.error.message);else await load();}
+ async function saveLocation(kind:"none"|"approximate"|"precise",label:string|null=null){if(!supabase)return;setBusy(true);const r=await supabase.from("team_location_preferences").upsert({user_id:uid,share_location:kind!=="none",location_precision:kind,updated_at:new Date().toISOString()});if(r.error)setError(r.error.message);else{setLocation(kind);setLocationOpen(false);await log("Changed location sharing",kind==="none"?"Location sharing off":"Location sharing: "+kind,label);setNotice("Location preference saved.");}setBusy(false);}
+ async function invite(e:React.FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);const r=await supabase.functions.invoke("manage-team-access",{body:{action:"invite",email:inviteEmail}});if(r.error)setError(r.error.message);else if(r.data?.error)setError(r.data.error);else{setNotice(r.data?.message||"Invitation processed.");setInviteEmail("");await load();}setBusy(false);}
+ async function remove(target:string){if(!supabase||!window.confirm("Remove this employee's dashboard access?"))return;setBusy(true);const r=await supabase.functions.invoke("manage-team-access",{body:{action:"remove",email:target}});if(r.error)setError(r.error.message);else if(r.data?.error)setError(r.data.error);else{setNotice("Access removed.");await load();}setBusy(false);}
+ async function createTask(e:React.FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);const r=await supabase.from("team_tasks").insert({title:taskTitle,description:taskDesc,is_shared:taskShared,created_by:uid,due_at:taskDue?new Date(taskDue).toISOString():null}).select("id").single();if(r.error)setError(r.error.message);else{if(taskShared&&taskUsers.length){const x=await supabase.from("team_task_members").insert(taskUsers.map(id=>({task_id:r.data.id,user_id:id,invited_by:uid})));if(x.error)setError(x.error.message);}await log("Created task",taskTitle);setTaskTitle("");setTaskDesc("");setTaskDue("");setTaskShared(false);setTaskUsers([]);await load();}setBusy(false);}
+ async function completeTask(t:Task){if(!supabase)return;const r=await supabase.from("team_tasks").update({completed_at:t.completed_at?null:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",t.id);if(r.error)setError(r.error.message);else{await log(t.completed_at?"Reopened task":"Completed task",t.title);await load();}}
+ async function createChat(e:React.FormEvent){e.preventDefault();if(!supabase||!chatUsers.length)return;setBusy(true);const r=await supabase.from("team_conversations").insert({title:chatTitle,is_group:chatUsers.length>1,created_by:uid}).select("id").single();if(r.error)setError(r.error.message);else{const ids=Array.from(new Set([uid,...chatUsers]));const x=await supabase.from("team_conversation_members").insert(ids.map(id=>({conversation_id:r.data.id,user_id:id,invited_by:uid,joined_at:id===uid?new Date().toISOString():null})));if(x.error)setError(x.error.message);else{setChatId(r.data.id);setChatTitle("");setChatUsers([]);await load();}}setBusy(false);}
+ async function send(e:React.FormEvent){e.preventDefault();if(!supabase||!chatId||!msg.trim())return;const r=await supabase.from("team_messages").insert({conversation_id:chatId,sender_id:uid,body:msg.trim()});if(r.error)setError(r.error.message);else{setMsg("");const x=await supabase.from("team_messages").select("id,sender_id,body,created_at").eq("conversation_id",chatId).order("created_at");setMsgs((x.data||[]) as Msg[]);}}
  if(!ready)return <main className="admin-page"><p>Loading team access…</p></main>;
  if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Team &amp; Access</h1><p>Sign in through an authorised admin account to view this page.</p><a className="button dark-button" href="/fate-and-found/admin/">Go to dashboard</a></section></main>;
+ const others=members.filter(m=>m.is_active&&m.auth_user_id&&m.auth_user_id!==uid);
  return <main className="admin-page admin-orders-page">
-  <div className="admin-top"><a href="/fate-and-found/admin/">← Dashboard</a><span>FATE &amp; FOUND · TEAM ACCESS</span></div>
-  <div className="admin-page-intro"><p className="eyebrow">PRIVATE WORKSPACE</p><h1>Team &amp; <em>access.</em></h1><p>Manage who can sign in to the Fate &amp; Found administration dashboard.</p></div>
-  {message&&<p className="admin-message" role="status">{message}</p>}{error&&<p className="admin-message" role="alert">{error}</p>}
-  <section className="admin-dashboard-shortcuts admin-team-presence">
-   <div className="admin-section-heading"><p className="eyebrow">LIVE TEAM STATUS</p><h2>Who is online</h2><p>Current dashboard presence, separate from the historical login record.</p></div>
-   <div className="admin-team-presence-list">{members.map(member=>{const record=presence[member.email.toLowerCase()];const seen=record?.last_seen_at?new Date(record.last_seen_at):null;const active=!!seen&&Date.now()-seen.getTime()<90000;return <article key={member.email}><div><strong>{member.display_name}</strong><small>{member.email} · {member.role==="owner"?"Owner":"Employee"}</small></div><div className={`admin-presence-state ${active?"is-active":"is-offline"}`}><span aria-hidden="true"/><strong>{active?"Active":"Offline"}</strong><small>{seen?`Last seen ${new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",dateStyle:"medium",timeStyle:"short"}).format(seen)}`:"No recent session"}</small></div></article>;})}</div>
-  </section>
-  <section className="admin-dashboard-shortcuts">
-   <div className="admin-section-heading"><p className="eyebrow">OWNER ACCOUNTS</p><h2>Full access</h2></div>
-   <p>These three accounts have Owner-level dashboard access. Owner accounts are protected from removal in this page.</p>
-   <div className="admin-enquiry-list">{members.filter(m=>m.role==="owner").map(m=><article className="admin-enquiry-card" key={m.email}><header><strong>{m.display_name}</strong><span className="admin-enquiry-status">OWNER</span></header><p>{m.email}</p></article>)}</div>
-  </section>
-  <section className="admin-dashboard-shortcuts">
-   <div className="admin-section-heading"><p className="eyebrow">EMPLOYEE ACCOUNTS</p><h2>Invite an employee</h2></div>
-   <p>Employees receive their own login. Their account can be removed here when they no longer need access.</p>
-   <form onSubmit={invite} className="admin-enquiry-controls"><label>EMPLOYEE EMAIL ADDRESS<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="employee@example.com"/></label><button className="button dark-button" disabled={busy}>{busy?"Please wait…":"Send invitation"}</button></form>
-   <div className="admin-enquiry-list">{members.filter(m=>m.role==="employee").map(m=><article className="admin-enquiry-card" key={m.email}><header><div><strong>{m.email}</strong><small>{m.is_active?"Dashboard access active":"Access inactive"}</small></div><button className="text-button" type="button" disabled={busy} onClick={()=>void remove(m.email)}>Remove access</button></header></article>)}</div>
-   {members.filter(m=>m.role==="employee").length===0&&<p>No employee accounts have been added.</p>}
-  </section>
-  <p className="admin-dashboard-foot">ACCOUNT SECURITY · INDIVIDUAL LOGINS · PRIVATE ADMINISTRATION</p>
+ <div className="admin-top"><a href="/fate-and-found/admin/">← Dashboard</a><span>FATE &amp; FOUND · TEAM ACCESS</span></div>
+ <div className="admin-page-intro"><p className="eyebrow">PRIVATE WORKSPACE</p><h1>Team &amp; <em>access.</em></h1><p>Team activity, tasks and conversations in one private workspace.</p></div>
+ {notice&&<p className="admin-message" role="status">{notice}</p>}{error&&<p className="admin-message" role="alert">{error}</p>}
+ <nav className="team-workspace-tabs">{[["activity","Activity"],["tasks","To-do lists"],["messages","Messages"],["members","Team & access"]].map(x=><button type="button" key={x[0]} className={tab===x[0]?"is-selected":""} onClick={()=>setTab(x[0])}>{x[1]}</button>)}</nav>
+ {tab==="activity"&&<><section className="admin-dashboard-shortcuts"><div className="admin-section-heading"><p className="eyebrow">TEAM ACTIVITY</p><h2>Recent activity</h2><p>Actions recorded by team members. Location is shown only when shared by that member.</p></div><div className="team-activity-list">{activity.length?activity.map(a=><article key={a.id}><strong>{a.actor_name}</strong><small>{a.actor_email} · {fmt(a.created_at)}</small><p>{a.action}: {a.details}</p>{a.location_label&&<small>Shared area: {a.location_label}</small>}</article>):<p>No team activity has been recorded yet.</p>}</div></section><section className="admin-dashboard-shortcuts"><div className="admin-section-heading"><p className="eyebrow">LOCATION PRIVACY</p><h2>Your location preference</h2></div><p>Current setting: {location==="none"?"Not sharing":location==="approximate"?"Approximate area":"Precise device location"}. Sharing is optional and can be turned off at any time.</p><button className="button dark-button" onClick={()=>setLocationOpen(true)}>Change location preference</button></section></>}
+ {tab==="tasks"&&<><section className="admin-dashboard-shortcuts"><div className="admin-section-heading"><p className="eyebrow">YOUR WORK</p><h2>Create a to-do</h2><p>Private tasks are visible only to you. Shared tasks can be assigned to team members.</p></div><form className="team-workspace-form" onSubmit={createTask}><label>Task title<input required value={taskTitle} onChange={e=>setTaskTitle(e.target.value)}/></label><label>Description<textarea rows={3} value={taskDesc} onChange={e=>setTaskDesc(e.target.value)}/></label><label>Due date<input type="datetime-local" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/></label><label className="team-check"><input type="checkbox" checked={taskShared} onChange={e=>setTaskShared(e.target.checked)}/> Share with team</label>{taskShared&&<fieldset><legend>Assign to</legend>{others.map(m=><label className="team-check" key={m.auth_user_id}><input type="checkbox" checked={taskUsers.includes(m.auth_user_id!)} onChange={e=>setTaskUsers(v=>e.target.checked?[...v,m.auth_user_id!]:v.filter(id=>id!==m.auth_user_id))}/>{m.display_name} · {m.email}</label>)}</fieldset>}<button className="button dark-button" disabled={busy}>Create task</button></form></section><section className="admin-dashboard-shortcuts"><div className="admin-section-heading"><p className="eyebrow">TASK LIST</p><h2>Your tasks</h2></div><div className="team-task-list">{tasks.filter(t=>t.created_by===uid).map(t=><article className="team-task-card" key={t.id}><strong>{t.title}</strong><small>{t.is_shared?"Shared":"Private"} · {t.due_at?"Due "+fmt(t.due_at):"No due date"}</small><p>{t.description}</p><button className="text-button" onClick={()=>void completeTask(t)}>{t.completed_at?"Reopen":"Mark complete"}</button></article>)}{!tasks.some(t=>t.created_by===uid)&&<p>No tasks yet.</p>}</div></section></>}
+ {tab==="messages"&&<><section className="admin-dashboard-shortcuts"><div className="admin-section-heading"><p className="eyebrow">TEAM CHAT</p><h2>Start a conversation</h2></div><form className="team-workspace-form" onSubmit={createChat}><label>Group name<input value={chatTitle} onChange={e=>setChatTitle(e.target.value)} placeholder="Optional for direct messages"/></label><fieldset><legend>Choose team members</legend>{others.map(m=><label className="team-check" key={m.auth_user_id}><input type="checkbox" checked={chatUsers.includes(m.auth_user_id!)} onChange={e=>setChatUsers(v=>e.target.checked?[...v,m.auth_user_id!]:v.filter(id=>id!==m.auth_user_id))}/>{m.display_name} · {m.email}</label>)}</fieldset><button className="button dark-button" disabled={busy||!chatUsers.length}>Start conversation</button></form></section><section className="admin-dashboard-shortcuts"><div className="team-chat-layout"><aside><h2>Conversations</h2>{chats.map(c=><button type="button" key={c.id} className={chatId===c.id?"is-selected":""} onClick={()=>setChatId(c.id)}>{c.title||"Direct message"}</button>)}</aside><div className="team-chat-window"><div className="team-chat-messages">{msgs.map(m=><article key={m.id}><p>{m.body}</p><small>{m.sender_id===uid?"You":members.find(x=>x.auth_user_id===m.sender_id)?.display_name||"Team member"} · {fmt(m.created_at)}</small></article>)}</div>{chatId&&<form onSubmit={send}><input value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Write a message…" required/><button className="button dark-button">Send</button></form>}</div></div></section></>}
+ {tab==="members"&&<><section className="admin-dashboard-shortcuts"><div className="admin-section-heading"><p className="eyebrow">OWNER ACCOUNTS</p><h2>Full access</h2></div><p>Owner accounts are protected from removal.</p><div className="admin-enquiry-list">{members.filter(m=>m.role==="owner").map(m=><article className="admin-enquiry-card" key={m.email}><header><strong>{m.display_name}</strong><span className="admin-enquiry-status">OWNER</span></header><p>{m.email}</p></article>)}</div></section><section className="admin-dashboard-shortcuts"><div className="admin-section-heading"><p className="eyebrow">EMPLOYEE ACCOUNTS</p><h2>Invite an employee</h2></div><form onSubmit={invite} className="admin-enquiry-controls"><label>EMPLOYEE EMAIL ADDRESS<input type="email" required value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="employee@example.com"/></label><button className="button dark-button" disabled={busy}>Send invitation</button></form><div className="admin-enquiry-list">{members.filter(m=>m.role==="employee").map(m=><article className="admin-enquiry-card" key={m.email}><header><div><strong>{m.email}</strong><small>{m.is_active?"Dashboard access active":"Access inactive"}</small></div><button className="text-button" disabled={busy} onClick={()=>void remove(m.email)}>Remove access</button></header></article>)}</div></section></>}
+ <p className="admin-dashboard-foot">ACCOUNT SECURITY · INDIVIDUAL LOGINS · PRIVATE ADMINISTRATION</p>
+ {locationOpen&&<div className="team-location-overlay" role="dialog" aria-modal="true"><section><p className="eyebrow">OPTIONAL PRIVACY SETTING</p><h2>Share your location?</h2><p>Would you like to share your location with the team activity log? Choose No, an approximate area, or precise device location. No is the default.</p><button className="button dark-button" disabled={busy} onClick={()=>void saveLocation("none")}>No, don't share</button><label>Approximate area<input value={area} onChange={e=>setArea(e.target.value)} placeholder="e.g. Palmerston North"/></label><button className="button dark-button" disabled={busy||!area.trim()} onClick={()=>void saveLocation("approximate",area.trim())}>Share approximate area</button><button className="text-button" disabled={busy||typeof navigator==="undefined"||!navigator.geolocation} onClick={()=>navigator.geolocation.getCurrentPosition(p=>void saveLocation("precise","GPS "+p.coords.latitude.toFixed(3)+", "+p.coords.longitude.toFixed(3)),()=>setError("Precise location permission was not granted."),{enableHighAccuracy:true,timeout:10000})}>Share precise location</button><button className="text-button" onClick={()=>setLocationOpen(false)}>Decide later</button></section></div>}
  </main>;
 }
