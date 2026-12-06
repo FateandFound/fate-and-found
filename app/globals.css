@@ -788,3 +788,40 @@
 .admin-presence-state.is-offline>span{background:#c34b4b}
 .admin-presence-state.is-offline>strong{color:#c34b4b}
 @media(max-width:520px){.admin-team-presence-list article{align-items:flex-start;flex-direction:column}.admin-presence-state{grid-template-columns:9px auto}.admin-presence-state>small{text-align:left}}
+
+
+/* Team & Access workspace */
+.team-workspace-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 30px;border-bottom:1px solid #eadfdb;padding-bottom:12px}
+.team-workspace-tabs button,.team-chat-layout aside button{border:1px solid #e5d9d4;background:#fffdfb;color:#756966;padding:10px 15px;font:inherit;font-size:10px;letter-spacing:.06em;cursor:pointer}
+.team-workspace-tabs button.is-selected,.team-chat-layout aside button.is-selected{background:#302725;color:#fff;border-color:#302725}
+.team-activity-list,.team-task-list{display:grid;gap:0;margin-top:20px}
+.team-activity-list article,.team-task-card{padding:16px 0;border-bottom:1px solid #eee6e1}
+.team-activity-list article strong,.team-task-card strong{display:block;font-size:12px;color:#3f3431}
+.team-activity-list article small,.team-task-card small{display:block;margin-top:5px;font-size:10px;color:#8b807b}
+.team-activity-list article p,.team-task-card p{font-size:11px;line-height:1.7;color:#756966}
+.team-workspace-form{display:grid;gap:15px;max-width:650px;margin-top:20px}
+.team-workspace-form>label:not(.team-check){display:grid;gap:7px;font-size:9px;letter-spacing:.12em;color:#8b7774}
+.team-workspace-form input:not([type=checkbox]),.team-workspace-form textarea{width:100%;padding:11px;border:1px solid #e4d8d2;background:#fffdfb;color:#302725;font:inherit;font-size:12px;letter-spacing:0}
+.team-workspace-form fieldset{display:grid;gap:10px;border:1px solid #eadfdb;padding:14px}
+.team-workspace-form legend{font-size:10px;color:#8b7774;letter-spacing:.1em}
+.team-check{display:flex;align-items:center;gap:9px;font-size:11px;color:#675b57}
+.team-check input{accent-color:#98717a}
+.team-task-card.is-complete{opacity:.65}
+.team-task-card.is-complete strong{text-decoration:line-through}
+.team-chat-layout{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:22px;min-height:300px}
+.team-chat-layout aside{display:flex;flex-direction:column;gap:8px;border-right:1px solid #eadfdb;padding-right:15px}
+.team-chat-layout aside h2,.team-chat-window h2{font:23px 'Playfair Display',serif;font-weight:400}
+.team-chat-window{min-width:0}
+.team-chat-messages{display:grid;align-content:start;gap:12px;min-height:180px;max-height:420px;overflow:auto;padding:12px 0}
+.team-chat-messages article{background:#f7f1ee;padding:12px}
+.team-chat-messages article p{margin:0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.team-chat-messages article small{display:block;margin-top:7px;font-size:9px;color:#8b807b}
+.team-chat-window form{display:flex;gap:8px}
+.team-chat-window form input{flex:1;min-width:0;padding:11px;border:1px solid #e4d8d2}
+.team-location-overlay{position:fixed;inset:0;z-index:1000;background:rgba(35,27,25,.48);display:grid;place-items:center;padding:20px}
+.team-location-overlay section{width:min(100%,480px);max-height:90vh;overflow:auto;background:#fffdfb;border:1px solid #eadfdb;padding:clamp(22px,5vw,38px);display:grid;gap:14px}
+.team-location-overlay h2{font:32px 'Playfair Display',serif;font-weight:400;margin:0}
+.team-location-overlay p:not(.eyebrow){font-size:12px;line-height:1.8;color:#756966}
+.team-location-overlay label{display:grid;gap:7px;font-size:10px;color:#8b7774}
+.team-location-overlay input{padding:11px;border:1px solid #e4d8d2;font:inherit}
+@media(max-width:620px){.team-chat-layout{grid-template-columns:1fr}.team-chat-layout aside{border-right:0;border-bottom:1px solid #eadfdb;padding:0 0 14px}.team-chat-window form{flex-direction:column}}
