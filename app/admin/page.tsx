@@ -27,10 +27,12 @@ export default function AdminDashboard(){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[signedIn,setSignedIn]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const [stats,setStats]=useState({products:0,available:0,orders:0,active:0});
  const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
- const [operationsOpen,setOperationsOpen]=useState(false);\n const [moreOpen,setMoreOpen]=useState(false);
+ const [operationsOpen,setOperationsOpen]=useState(false);
+ const [moreOpen,setMoreOpen]=useState(false);
  useEffect(()=>{try{setSidebarCollapsed(localStorage.getItem("ff-admin-sidebar-collapsed")==="true");setOperationsOpen(localStorage.getItem("ff-admin-operations-open")==="true");setMoreOpen(localStorage.getItem("ff-admin-more-open")==="true");}catch{}},[]);
  function toggleSidebar(){setSidebarCollapsed(value=>{const next=!value;try{localStorage.setItem("ff-admin-sidebar-collapsed",String(next));}catch{}return next;});}
- function toggleOperations(open:boolean){setOperationsOpen(open);try{localStorage.setItem("ff-admin-operations-open",String(open));}catch{}}\n function toggleMore(open:boolean){setMoreOpen(open);try{localStorage.setItem("ff-admin-more-open",String(open));}catch{}}
+ function toggleOperations(open:boolean){setOperationsOpen(open);try{localStorage.setItem("ff-admin-operations-open",String(open));}catch{}}
+ function toggleMore(open:boolean){setMoreOpen(open);try{localStorage.setItem("ff-admin-more-open",String(open));}catch{}}
  async function loadStats(){if(!supabase)return;const [p,o]=await Promise.all([supabase.from("products").select("id,stock_status",{count:"exact"}),supabase.from("orders").select("id,order_status",{count:"exact"})]);if(p.error)throw p.error;if(o.error)throw o.error;setStats({products:p.count||0,available:(p.data||[]).filter(x=>x.stock_status==="available").length,orders:o.count||0,active:(o.data||[]).filter(x=>!["completed","cancelled"].includes(x.order_status)).length});}
  async function checkAdmin(){if(!supabase)return;const {data,error}=await supabase.rpc("is_fate_found_admin");if(error)throw error;setAllowed(data===true);if(data===true)await loadStats();else setMessage("This account is signed in but is not authorised to manage Fate & Found.");}
  useEffect(()=>{let live=true;(async()=>{if(!supabase){setMessage(supabaseConfigError||"Supabase is not configured.");setReady(true);return;}try{const {data}=await supabase.auth.getSession();if(data.session){setSignedIn(true);await checkAdmin();}}catch(e){setMessage(e instanceof Error?e.message:"Could not load dashboard.");}finally{if(live)setReady(true);}})();return()=>{live=false;};},[]);
