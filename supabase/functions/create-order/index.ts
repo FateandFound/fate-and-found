@@ -18,8 +18,8 @@ Deno.serve(async (req) => {
     let customerUserId: string | null = null;
     if (accessToken) {
       const { data: authData, error: authError } = await client.auth.getUser(accessToken);
-      if (authError) throw new Error("Your login session could not be verified. Please log in again or continue as a guest.");
-      customerUserId = authData.user?.id || null;
+      if (!authError) customerUserId = authData.user?.id || null;
+      // Anonymous checkout may carry the public API key as its bearer token; only a verified user is linked.
     }
     const { data, error } = await client.rpc("create_store_order", {
       p_customer_name: body.customer_name,
