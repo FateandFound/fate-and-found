@@ -1,2 +1,5 @@
 [functions.daily-store-report]
 verify_jwt = false
+
+[functions.dashboard-pin-verify]
+verify_jwt = false
