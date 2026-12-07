@@ -150,7 +150,13 @@ Deno.serve(async (request) => {
 
     return reply({ success: true });
   } catch (error) {
-    console.error("Dashboard PIN function error:", error);
+    const diagnostic = {
+      name: error && error.name ? String(error.name) : "UnknownError",
+      message: error && error.message ? String(error.message) : String(error),
+      stack: error && error.stack ? String(error.stack) : "",
+      cause: error && error.cause ? String(error.cause) : "",
+    };
+    console.error("Dashboard PIN function failure:", JSON.stringify(diagnostic));
     return reply({ error: "The PIN request failed. Check the function logs." }, 500);
   }
 });
