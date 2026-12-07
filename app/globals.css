@@ -1100,3 +1100,5 @@
  .khatter-app-view .team-chat-messages{padding:16px 12px}
  .khatter-app-view .khatter-compose{padding:12px}
 }
+
+.khatter-hidden{display:none!important}
