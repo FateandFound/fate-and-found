@@ -134,7 +134,7 @@ export default function KhatterCalls({members,uid,request}:{members:TeamPerson[]
    .subscribe();
   const timer=window.setInterval(()=>void load(),5000);
   return()=>{live=false;window.clearInterval(timer);void client.removeChannel(channel);};
- },[uid,clearActive]);
+ },[uid,clearActive,refreshHistory]);
 
  useEffect(()=>{
   if(!active||!supabase)return;
