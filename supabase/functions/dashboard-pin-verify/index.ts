@@ -93,7 +93,7 @@ Deno.serve(async (request) => {
       );
 
       if (saved.error) {
-        console.error(saved.error);
+        console.error("PIN_CONFIG_SAVE_ERROR", JSON.stringify({ code: saved.error.code, message: saved.error.message, details: saved.error.details, hint: saved.error.hint }));
         return reply({ error: "The new PIN could not be saved." }, 500);
       }
 
@@ -119,7 +119,7 @@ Deno.serve(async (request) => {
       .gte("attempted_at", since);
 
     if (attempts.error) {
-      console.error(attempts.error);
+      console.error("PIN_ATTEMPTS_CHECK_ERROR", JSON.stringify({ code: attempts.error.code, message: attempts.error.message, details: attempts.error.details, hint: attempts.error.hint }));
       return reply({ error: "Could not check PIN attempts." }, 500);
     }
 
@@ -135,7 +135,7 @@ Deno.serve(async (request) => {
       .maybeSingle();
 
     if (config.error) {
-      console.error(config.error);
+      console.error("PIN_CONFIG_LOAD_ERROR", JSON.stringify({ code: config.error.code, message: config.error.message, details: config.error.details, hint: config.error.hint }));
       return reply({ error: "Could not load the PIN configuration." }, 500);
     }
 
@@ -147,7 +147,7 @@ Deno.serve(async (request) => {
     if (!correct) {
       const recorded = await admin.from("dashboard_pin_attempts").insert({ ip_hash: ipHash });
       if (recorded.error) {
-        console.error(recorded.error);
+        console.error("PIN_ATTEMPT_RECORD_ERROR", JSON.stringify({ code: recorded.error.code, message: recorded.error.message, details: recorded.error.details, hint: recorded.error.hint }));
         return reply({ error: "Could not record the failed attempt." }, 500);
       }
       return reply({ error: "Incorrect PIN." }, 401);
@@ -155,7 +155,7 @@ Deno.serve(async (request) => {
 
     diagnosticStage = "clear-attempts";
     const cleared = await admin.from("dashboard_pin_attempts").delete().eq("ip_hash", ipHash);
-    if (cleared.error) console.error(cleared.error);
+    if (cleared.error) console.error("PIN_ATTEMPT_CLEAR_ERROR", JSON.stringify({ code: cleared.error.code, message: cleared.error.message, details: cleared.error.details, hint: cleared.error.hint }));
 
     return reply({ success: true });
   } catch (error) {
