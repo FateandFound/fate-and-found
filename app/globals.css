@@ -1125,3 +1125,57 @@
 .khatter-call-icon{display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none!important}
 .khatter-call-icon svg{width:18px;height:18px;fill:currentColor}
 .khatter-call-icon:hover{background:#f3e9e7;border-radius:50%}
+
+
+/* Khatter fullscreen layout correction: let the active chat occupy the full workspace. */
+.khatter-chat-section.khatter-fullscreen>.team-chat-layout.khatter-chat-open{
+  display:flex!important;
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:hidden!important;
+}
+.khatter-chat-section.khatter-fullscreen>.team-chat-layout.khatter-chat-open>aside{
+  display:none!important;
+}
+.khatter-chat-section.khatter-fullscreen>.team-chat-layout.khatter-chat-open>.team-chat-window{
+  display:flex!important;
+  flex:1 1 100%!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:0!important;
+  grid-column:auto!important;
+  position:relative!important;
+  inset:auto!important;
+  overflow:hidden!important;
+}
+.khatter-chat-section.khatter-fullscreen .team-chat-window>*{
+  min-width:0;
+  max-width:100%;
+}
+.khatter-chat-section.khatter-fullscreen .team-chat-window .team-chat-messages{
+  width:auto!important;
+  max-width:none!important;
+  min-width:0!important;
+  flex:1 1 auto!important;
+}
+.khatter-chat-section.khatter-fullscreen .team-chat-window .khatter-compose{
+  width:auto!important;
+  max-width:none!important;
+  min-width:0!important;
+}
+@media(max-width:760px){
+  .khatter-chat-section.khatter-fullscreen>.team-chat-layout.khatter-chat-open{
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  .khatter-chat-section.khatter-fullscreen>.team-chat-layout.khatter-chat-open>.team-chat-window{
+    flex:1 1 auto!important;
+    width:100%!important;
+    height:auto!important;
+  }
+}
