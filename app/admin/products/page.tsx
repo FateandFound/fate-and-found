@@ -9,7 +9,7 @@ type Product = {
   images: string[]; weight_grams: number; stock_status: "available" | "reserved" | "sold"; is_published: boolean;
 };
 const categories = ["Tops", "Bottoms", "Dresses", "Knitwear", "Outerwear", "Shoes", "Accessories"];
-const conditions = ["New", "Excellent", "Very Good", "Good", "Fair", "Like New"];
+const conditions = ["New", "Excellent", "Very Good", "Good", "Fair"];
 const emptyForm = { name:"", description:"", price:"", category:"Tops", brand:"", size:"", weight_grams:"500", condition:"Good", stock_status:"available" as Product["stock_status"], is_published:false };
 
 export default function AdminPage() {
@@ -124,7 +124,7 @@ export default function AdminPage() {
 
   function editProduct(p:Product) {
     setEditingId(p.id);
-    setForm({name:p.name,description:p.description || "",price:String(p.price),category:p.category,brand:p.brand || "",size:p.size || "",weight_grams:String(p.weight_grams || 500),condition:p.condition,stock_status:p.stock_status,is_published:p.is_published});
+    setForm({name:p.name,description:p.description || "",price:String(p.price),category:p.category,brand:p.brand || "",size:p.size || "",weight_grams:String(p.weight_grams || 500),condition:p.condition === "Like New" ? "Excellent" : p.condition,stock_status:p.stock_status,is_published:p.is_published});
     setExistingImages(p.images || []); setFiles([]);
     window.scrollTo({top:0,behavior:"smooth"});
   }
