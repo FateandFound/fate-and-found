@@ -120,21 +120,17 @@ export default function KhatterCalls({members,uid,request}:{members:TeamPerson[]
   const client=supabase;
   let live=true;
   const load=async()=>{
-   const rows:CallRow[]=[];let offset=0;const pageSize=1000;
-   while(true){
-    const r=await client.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
-    if(!live||r.error)return;
-    const batch=(r.data||[]) as CallRow[];rows.push(...batch);if(batch.length<pageSize)break;offset+=pageSize;
-   }
-   if(!live)return;setCalls(rows);setHistory(rows);
+   const r=await client.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).limit(50);
+   if(!live||r.error)return;
+   const rows=(r.data||[]) as CallRow[];setCalls(rows);
    const ringing=rows.find(c=>c.callee_id===uid&&c.status==="ringing");
    setIncoming(previous=>ringing&&!activeRef.current?ringing:previous&&rows.some(row=>row.id===previous.id&&row.status==="ringing")?previous:null);
    const current=activeRef.current;
    if(current){const latest=rows.find(row=>row.id===current.id);if(latest&&["ended","declined","missed"].includes(latest.status)){clearActive();setStatusText("The other participant ended the call.");}}
   };
-  void load();
+  void load();void refreshHistory();
   const channel=client.channel("khatter-calls-"+uid)
-   .on("postgres_changes",{event:"*",schema:"public",table:"team_calls"},()=>{void load();})
+   .on("postgres_changes",{event:"*",schema:"public",table:"team_calls"},()=>{void load();void refreshHistory();})
    .subscribe();
   const timer=window.setInterval(()=>void load(),5000);
   return()=>{live=false;window.clearInterval(timer);void client.removeChannel(channel);};
