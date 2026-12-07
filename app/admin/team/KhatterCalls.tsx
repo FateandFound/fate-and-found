@@ -1,0 +1,200 @@
+"use client";
+
+import {useCallback,useEffect,useRef,useState} from "react";
+import {supabase} from "@/lib/supabase";
+
+type TeamPerson={auth_user_id:string|null;email:string;display_name:string;is_active:boolean};
+type CallRow={id:string;caller_id:string;callee_id:string;call_type:"voice"|"video";status:"ringing"|"accepted"|"declined"|"missed"|"ended";created_at:string;answered_at:string|null;ended_at:string|null};
+type SignalRow={id:string;call_id:string;from_user_id:string;to_user_id:string;signal_type:"offer"|"answer"|"ice-candidate";payload:RTCSessionDescriptionInit|RTCIceCandidateInit};
+const ICE_SERVERS:RTCIceServer[]=[{urls:"stun:stun.l.google.com:19302"}];
+
+export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:string}){
+ const [calls,setCalls]=useState<CallRow[]>([]);
+ const [active,setActive]=useState<CallRow|null>(null);
+ const [incoming,setIncoming]=useState<CallRow|null>(null);
+ const [personId,setPersonId]=useState("");
+ const [kind,setKind]=useState<"voice"|"video">("voice");
+ const [statusText,setStatusText]=useState("");
+ const [history,setHistory]=useState<CallRow[]>([]);
+ const [speakerMuted,setSpeakerMuted]=useState(false);
+ const [micMuted,setMicMuted]=useState(false);
+ const [cameraOff,setCameraOff]=useState(false);
+ const [remoteStream,setRemoteStream]=useState<MediaStream|null>(null);
+ const [localStream,setLocalStream]=useState<MediaStream|null>(null);
+ const [expanded,setExpanded]=useState(false);
+ const pc=useRef<RTCPeerConnection|null>(null);
+ const local=useRef<MediaStream|null>(null);
+ const remote=useRef<MediaStream|null>(null);
+ const activeRef=useRef<CallRow|null>(null);
+ const processed=useRef<Set<string>>(new Set());
+ const pendingIce=useRef<RTCIceCandidateInit[]>([]);
+ const audioRef=useRef<HTMLAudioElement|null>(null);
+ const videoRef=useRef<HTMLVideoElement|null>(null);
+ const localVideoRef=useRef<HTMLVideoElement|null>(null);
+
+ const personName=(id:string)=>members.find(m=>m.auth_user_id===id)?.display_name||members.find(m=>m.auth_user_id===id)?.email||"Team member";
+ const refreshHistory=useCallback(async()=>{
+  if(!supabase||!uid)return;
+  const r=await supabase.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).limit(12);
+  if(!r.error)setHistory((r.data||[]) as CallRow[]);
+ },[uid]);
+
+ const stopMedia=useCallback(()=>{
+  if(pc.current){pc.current.onicecandidate=null;pc.current.ontrack=null;pc.current.close();pc.current=null;}
+  if(local.current){local.current.getTracks().forEach(t=>t.stop());local.current=null;}
+  remote.current=null;pendingIce.current=[];setLocalStream(null);setRemoteStream(null);setMicMuted(false);setCameraOff(false);setSpeakerMuted(false);
+ },[]);
+ const clearActive=useCallback(()=>{
+  stopMedia();activeRef.current=null;setActive(null);setIncoming(null);setStatusText("");
+ },[stopMedia]);
+
+ const sendSignal=useCallback(async(call:CallRow,to:string,type:SignalRow["signal_type"],payload:RTCSessionDescriptionInit|RTCIceCandidateInit)=>{
+  if(!supabase)return;
+  const r=await supabase.from("team_call_signals").insert({call_id:call.id,from_user_id:uid,to_user_id:to,signal_type:type,payload});
+  if(r.error)setStatusText("Call connection error: "+r.error.message);
+ },[uid]);
+
+ const makePeer=useCallback((call:CallRow,peerId:string,stream:MediaStream)=>{
+  const connection=new RTCPeerConnection({iceServers:ICE_SERVERS});
+  pc.current=connection;
+  stream.getTracks().forEach(track=>connection.addTrack(track,stream));
+  connection.ontrack=(event)=>{
+   const incomingStream=event.streams[0]||new MediaStream([event.track]);
+   remote.current=incomingStream;setRemoteStream(incomingStream);
+  };
+  connection.onicecandidate=(event)=>{
+   if(event.candidate)void sendSignal(call,peerId,"ice-candidate",event.candidate.toJSON());
+  };
+  connection.onconnectionstatechange=()=>{
+   if(connection.connectionState==="connected")setStatusText("Connected");
+   if(connection.connectionState==="failed")setStatusText("Connection failed. Check your network and try again.");
+   if(connection.connectionState==="disconnected")setStatusText("Reconnecting…");
+  };
+  return connection;
+ },[sendSignal]);
+
+ const applySignal=useCallback(async(call:CallRow,signal:SignalRow)=>{
+  if(signal.from_user_id===uid||signal.to_user_id!==uid||processed.current.has(signal.id))return;
+  processed.current.add(signal.id);
+  const connection=pc.current;
+  if(!connection)return;
+  try{
+   if(signal.signal_type==="offer"&&call.callee_id===uid){
+    await connection.setRemoteDescription(new RTCSessionDescription(signal.payload as RTCSessionDescriptionInit));
+    for(const candidate of pendingIce.current.splice(0))await connection.addIceCandidate(new RTCIceCandidate(candidate));
+    const answer=await connection.createAnswer();await connection.setLocalDescription(answer);
+    await sendSignal(call,call.caller_id,"answer",answer);
+    await supabase?.from("team_calls").update({status:"accepted",answered_at:new Date().toISOString()}).eq("id",call.id);
+   }else if(signal.signal_type==="answer"&&call.caller_id===uid){
+    await connection.setRemoteDescription(new RTCSessionDescription(signal.payload as RTCSessionDescriptionInit));
+    for(const candidate of pendingIce.current.splice(0))await connection.addIceCandidate(new RTCIceCandidate(candidate));
+   }else if(signal.signal_type==="ice-candidate"){
+    const candidate=signal.payload as RTCIceCandidateInit;
+    if(connection.remoteDescription)await connection.addIceCandidate(new RTCIceCandidate(candidate));
+    else pendingIce.current.push(candidate);
+   }
+  }catch(e){setStatusText("Could not establish the call connection.");}
+ },[uid,sendSignal]);
+
+ useEffect(()=>{
+  if(!supabase||!uid)return;
+  let live=true;
+  const load=async()=>{
+   const r=await supabase.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).limit(12);
+   if(!live||r.error)return;
+   const rows=(r.data||[]) as CallRow[];setCalls(rows);setHistory(rows);
+   const ringing=rows.find(c=>c.callee_id===uid&&c.status==="ringing");
+   if(ringing&&!activeRef.current)setIncoming(ringing);
+  };
+  void load();
+  const channel=supabase.channel("khatter-calls-"+uid)
+   .on("postgres_changes",{event:"*",schema:"public",table:"team_calls"},()=>{void load();})
+   .subscribe();
+  const timer=window.setInterval(()=>void load(),5000);
+  return()=>{live=false;window.clearInterval(timer);void supabase?.removeChannel(channel);};
+ },[uid]);
+
+ useEffect(()=>{
+  if(!active||!supabase)return;
+  let live=true;
+  const fetchSignals=async()=>{
+   const r=await supabase!.from("team_call_signals").select("id,call_id,from_user_id,to_user_id,signal_type,payload").eq("call_id",active.id).eq("to_user_id",uid).order("created_at");
+   if(!live||r.error)return;
+   for(const signal of (r.data||[]) as SignalRow[])await applySignal(active,signal);
+  };
+  void fetchSignals();
+  const channel=supabase.channel("khatter-call-signals-"+active.id)
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"team_call_signals",filter:"call_id=eq."+active.id},()=>{void fetchSignals();})
+   .subscribe();
+  const timer=window.setInterval(()=>void fetchSignals(),1800);
+  return()=>{live=false;window.clearInterval(timer);void supabase?.removeChannel(channel);};
+ },[active?.id,uid,applySignal]);
+
+ useEffect(()=>{if(audioRef.current&&remoteStream){audioRef.current.srcObject=remoteStream;void audioRef.current.play().catch(()=>{});}if(videoRef.current&&remoteStream){videoRef.current.srcObject=remoteStream;void videoRef.current.play().catch(()=>{});}if(localVideoRef.current&&localStream){localVideoRef.current.srcObject=localStream;void localVideoRef.current.play().catch(()=>{});}},[remoteStream,localStream,active?.call_type]);
+
+ useEffect(()=>()=>{stopMedia();},[stopMedia]);
+
+ async function startCall(){
+  if(!supabase||!personId||personId===uid)return;
+  const target=members.find(m=>m.auth_user_id===personId&&m.is_active);
+  if(!target){setStatusText("Choose an active team member.");return;}
+  setStatusText("Requesting microphone and camera permission…");
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==="video"});
+   local.current=stream;setLocalStream(stream);
+   const row=await supabase.from("team_calls").insert({caller_id:uid,callee_id:personId,call_type:kind,status:"ringing"}).select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").single();
+   if(row.error)throw row.error;
+   const call=row.data as CallRow;activeRef.current=call;setActive(call);setIncoming(null);setStatusText("Calling "+personName(personId)+"…");
+   const connection=makePeer(call,personId,stream);
+   const offer=await connection.createOffer();await connection.setLocalDescription(offer);
+   await sendSignal(call,personId,"offer",offer);
+   await refreshHistory();
+  }catch(e){
+   stopMedia();setStatusText(e instanceof Error?e.message:"Unable to start the call. Check camera and microphone permissions.");
+  }
+ }
+
+ async function acceptCall(){
+  if(!supabase||!incoming)return;
+  const call=incoming;setStatusText("Connecting…");
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:call.call_type==="video"});
+   local.current=stream;setLocalStream(stream);activeRef.current=call;setActive(call);setIncoming(null);
+   makePeer(call,call.caller_id,stream);
+   // The caller's offer is picked up by the active-call signalling listener.
+   setStatusText("Joining call…");
+  }catch(e){setStatusText(e instanceof Error?e.message:"Camera or microphone permission was not granted.");}
+ }
+
+ async function declineCall(){
+  if(!supabase||!incoming)return;
+  await supabase.from("team_calls").update({status:"declined",ended_at:new Date().toISOString()}).eq("id",incoming.id);
+  setIncoming(null);await refreshHistory();
+ }
+ async function endCall(){
+  if(supabase&&active)await supabase.from("team_calls").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",active.id);
+  clearActive();await refreshHistory();
+ }
+ function toggleMic(){const next=!micMuted;local.current?.getAudioTracks().forEach(t=>t.enabled=!next);setMicMuted(next);}
+ function toggleCamera(){const next=!cameraOff;local.current?.getVideoTracks().forEach(t=>t.enabled=!next);setCameraOff(next);}
+ function toggleSpeaker(){const next=!speakerMuted;if(audioRef.current)audioRef.current.muted=next;if(videoRef.current)videoRef.current.muted=next;setSpeakerMuted(next);}
+ const recent=history.slice(0,6);
+
+ return <section className="admin-dashboard-shortcuts" style={{marginBottom:20}}>
+  <div className="admin-section-heading"><p className="eyebrow">KHATTER · CALLING</p><h2>Voice &amp; video calls</h2><p>Call another active team member from the dashboard. Your browser will ask for microphone or camera permission.</p></div>
+  <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
+   <label style={{display:"grid",gap:6,flex:"1 1 220px"}}>Team member<select value={personId} onChange={e=>setPersonId(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="">Choose a team member</option>{members.filter(m=>m.is_active&&m.auth_user_id&&m.auth_user_id!==uid).map(m=><option key={m.auth_user_id!} value={m.auth_user_id!}>{m.display_name} · {m.email}</option>)}</select></label>
+   <label style={{display:"grid",gap:6}}>Call type<select value={kind} onChange={e=>setKind(e.target.value as "voice"|"video")} style={{padding:12,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="voice">Voice</option><option value="video">Video</option></select></label>
+   <button type="button" className="button dark-button" disabled={!personId||!!active} onClick={()=>void startCall()}>Start call</button>
+  </div>
+  {statusText&&<p role="status" style={{marginTop:12}}>{statusText}</p>}
+  {incoming&&!active&&<div role="dialog" aria-modal="true" style={{marginTop:16,padding:18,border:"1px solid #d8d0c8",borderRadius:12,background:"#faf7f3"}}><strong>Incoming {incoming.call_type} call</strong><p>{personName(incoming.caller_id)} is calling you.</p><div style={{display:"flex",gap:10}}><button type="button" className="button dark-button" onClick={()=>void acceptCall()}>Accept</button><button type="button" className="text-button" onClick={()=>void declineCall()}>Decline</button></div></div>}
+  {active&&<div style={{marginTop:16,padding:16,border:"1px solid #ded8d2",borderRadius:12,background:"#f8f6f3"}}>
+   <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}><div><strong>{active.call_type==="video"?"Video call":"Voice call"}</strong><p style={{margin:"4px 0"}}>{personName(active.caller_id===uid?active.callee_id:active.caller_id)} · {statusText||active.status}</p></div><button type="button" className="button dark-button" onClick={()=>void endCall()}>End call</button></div>
+   {active.call_type==="video"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginTop:12}}><video ref={videoRef} autoPlay playsInline style={{width:"100%",minHeight:150,background:"#242424",borderRadius:10}}/><video ref={localVideoRef} autoPlay muted playsInline style={{width:"100%",minHeight:150,background:"#242424",borderRadius:10}}/></div>}
+   <audio ref={audioRef} autoPlay playsInline/>
+   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" className="text-button" onClick={toggleMic}>{micMuted?"Unmute microphone":"Mute microphone"}</button>{active.call_type==="video"&&<button type="button" className="text-button" onClick={toggleCamera}>{cameraOff?"Turn camera on":"Turn camera off"}</button>}<button type="button" className="text-button" onClick={toggleSpeaker}>{speakerMuted?"Unmute speaker":"Mute speaker"}</button></div>
+  </div>}
+  <div style={{marginTop:18}}><button type="button" className="text-button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Hide":"Show"} recent calls</button>{expanded&&<div style={{display:"grid",gap:8,marginTop:10}}>{recent.length?recent.map(c=><div key={c.id} style={{display:"flex",justifyContent:"space-between",gap:10,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{c.caller_id===uid?"Outgoing":"Incoming"} {c.call_type} · {personName(c.caller_id===uid?c.callee_id:c.caller_id)}</span><small>{c.status} · {new Date(c.created_at).toLocaleString("en-NZ")}</small></div>):<p>No calls yet.</p>}</div>}</div>
+ </section>;
+}
