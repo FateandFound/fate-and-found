@@ -6,8 +6,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function jsonResponse(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), {
+function reply(data, status = 200) {
+  return new Response(JSON.stringify(data), {
     status,
     headers: {
       ...corsHeaders,
@@ -17,7 +17,7 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
   });
 }
 
-async function sha256(value: string): Promise<string> {
+async function hash(value) {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest))
@@ -25,159 +25,132 @@ async function sha256(value: string): Promise<string> {
     .join("");
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed." }, 405);
+  if (request.method !== "POST") {
+    return reply({ error: "Method not allowed." }, 405);
   }
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const bootstrapPin = Deno.env.get("DASHBOARD_SHARED_PIN");
+    const initialPin = Deno.env.get("DASHBOARD_SHARED_PIN");
 
-    if (!supabaseUrl || !serviceRoleKey || !anonKey) {
-      console.error("Missing Supabase environment configuration.");
-      return jsonResponse({ error: "Dashboard PIN protection is not configured correctly." }, 503);
+    if (!supabaseUrl || !serviceKey || !anonKey) {
+      return reply({ error: "Supabase environment variables are missing." }, 503);
     }
 
-    const body = await req.json().catch(() => ({}));
-    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+    const body = await request.json();
+    const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // Allow an authenticated Fate & Found administrator to change the shared PIN.
     if (body.action === "set-pin") {
-      const authorization = req.headers.get("Authorization") ?? "";
-      const accessToken = authorization.startsWith("Bearer ")
-        ? authorization.slice("Bearer ".length)
+      const authorization = request.headers.get("Authorization") || "";
+      const token = authorization.startsWith("Bearer ")
+        ? authorization.slice(7)
         : "";
 
-      if (!accessToken) {
-        return jsonResponse({ error: "Sign in before changing the dashboard PIN." }, 401);
+      if (!token) {
+        return reply({ error: "Please sign in before changing the PIN." }, 401);
       }
 
       const userClient = createClient(supabaseUrl, anonKey, {
         auth: { persistSession: false, autoRefreshToken: false },
-        global: {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
+        global: { headers: { Authorization: "Bearer " + token } },
       });
 
-      const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
-      if (userError || !userData.user) {
-        return jsonResponse({ error: "Your session has expired. Sign in again." }, 401);
+      const userResult = await userClient.auth.getUser(token);
+      if (userResult.error || !userResult.data.user) {
+        return reply({ error: "Your session has expired. Sign in again." }, 401);
       }
 
-      const { data: isAdmin, error: permissionError } =
-        await userClient.rpc("is_fate_found_admin");
-
-      if (permissionError || isAdmin !== true) {
-        return jsonResponse({ error: "You are not authorised to change the dashboard PIN." }, 403);
+      const permission = await userClient.rpc("is_fate_found_admin");
+      if (permission.error || permission.data !== true) {
+        return reply({ error: "You are not authorised to change the PIN." }, 403);
       }
 
       const newPin = typeof body.pin === "string" ? body.pin : "";
       if (!/^[0-9]{4}$/.test(newPin)) {
-        return jsonResponse({ error: "The new PIN must contain exactly four digits." }, 400);
+        return reply({ error: "The PIN must contain exactly four digits." }, 400);
       }
 
-      const pinHash = await sha256(`${newPin}:${serviceRoleKey}`);
-      const { error: saveError } = await adminClient
-        .from("dashboard_pin_config")
-        .upsert(
-          {
-            id: 1,
-            pin_hash: pinHash,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" },
-        );
+      const saved = await admin.from("dashboard_pin_config").upsert(
+        {
+          id: 1,
+          pin_hash: await hash(newPin + ":" + serviceKey),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      );
 
-      if (saveError) {
-        console.error("Could not save dashboard PIN:", saveError);
-        return jsonResponse({ error: "Could not save the new dashboard PIN." }, 500);
+      if (saved.error) {
+        console.error(saved.error);
+        return reply({ error: "The new PIN could not be saved." }, 500);
       }
 
-      return jsonResponse({ success: true, message: "Dashboard PIN updated." });
+      return reply({ success: true });
     }
 
-    // Verify the shared four-digit PIN before allowing the dashboard login screen.
-    const suppliedPin = typeof body.pin === "string" ? body.pin : "";
-    if (!/^[0-9]{4}$/.test(suppliedPin)) {
-      return jsonResponse({ error: "Enter the four-digit PIN." }, 400);
+    const pin = typeof body.pin === "string" ? body.pin : "";
+    if (!/^[0-9]{4}$/.test(pin)) {
+      return reply({ error: "Enter your four-digit PIN." }, 400);
     }
 
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const clientIp =
-      req.headers.get("cf-connecting-ip") ??
-      forwardedFor?.split(",")[0]?.trim() ??
-      "unknown";
-    const ipHash = await sha256(`${clientIp}:${serviceRoleKey}`);
-    const windowStart = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const ip = request.headers.get("cf-connecting-ip") ||
+      (request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+    const ipHash = await hash(ip + ":" + serviceKey);
+    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
 
-    const { count, error: countError } = await adminClient
+    const attempts = await admin
       .from("dashboard_pin_attempts")
       .select("id", { count: "exact", head: true })
       .eq("ip_hash", ipHash)
-      .gte("attempted_at", windowStart);
+      .gte("attempted_at", since);
 
-    if (countError) {
-      console.error("Could not check PIN attempts:", countError);
-      return jsonResponse({ error: "Could not verify the PIN. Please try again." }, 500);
+    if (attempts.error) {
+      console.error(attempts.error);
+      return reply({ error: "Could not check PIN attempts." }, 500);
     }
 
-    if ((count ?? 0) >= 5) {
-      return jsonResponse({ error: "Too many incorrect attempts. Try again in 15 minutes." }, 429);
+    if ((attempts.count || 0) >= 5) {
+      return reply({ error: "Too many attempts. Try again in 15 minutes." }, 429);
     }
 
-    const { data: pinConfig, error: configError } = await adminClient
+    const config = await admin
       .from("dashboard_pin_config")
       .select("pin_hash")
       .eq("id", 1)
       .maybeSingle();
 
-    if (configError) {
-      console.error("Could not load dashboard PIN configuration:", configError);
-      return jsonResponse({ error: "Dashboard PIN configuration could not be loaded." }, 500);
+    if (config.error) {
+      console.error(config.error);
+      return reply({ error: "Could not load the PIN configuration." }, 500);
     }
 
-    const isCorrect = pinConfig?.pin_hash
-      ? (await sha256(`${suppliedPin}:${serviceRoleKey}`)) === pinConfig.pin_hash
-      : Boolean(
-          bootstrapPin &&
-          /^[0-9]{4}$/.test(bootstrapPin) &&
-          suppliedPin === bootstrapPin
-        );
+    const correct = config.data && config.data.pin_hash
+      ? await hash(pin + ":" + serviceKey) === config.data.pin_hash
+      : Boolean(initialPin && /^[0-9]{4}$/.test(initialPin) && pin === initialPin);
 
-    if (!isCorrect) {
-      const { error: insertError } = await adminClient
-        .from("dashboard_pin_attempts")
-        .insert({ ip_hash: ipHash });
-
-      if (insertError) {
-        console.error("Could not record failed PIN attempt:", insertError);
-        return jsonResponse({ error: "Could not verify the PIN. Please try again." }, 500);
+    if (!correct) {
+      const recorded = await admin.from("dashboard_pin_attempts").insert({ ip_hash: ipHash });
+      if (recorded.error) {
+        console.error(recorded.error);
+        return reply({ error: "Could not record the failed attempt." }, 500);
       }
-
-      return jsonResponse({ error: "That PIN is incorrect. Please try again." }, 401);
+      return reply({ error: "Incorrect PIN." }, 401);
     }
 
-    const { error: clearError } = await adminClient
-      .from("dashboard_pin_attempts")
-      .delete()
-      .eq("ip_hash", ipHash);
+    const cleared = await admin.from("dashboard_pin_attempts").delete().eq("ip_hash", ipHash);
+    if (cleared.error) console.error(cleared.error);
 
-    if (clearError) {
-      console.error("Could not clear successful PIN attempts:", clearError);
-    }
-
-    return jsonResponse({ success: true });
+    return reply({ success: true });
   } catch (error) {
-    console.error("Dashboard PIN operation failed:", error);
-    return jsonResponse({ error: "Could not complete the PIN request. Please try again." }, 500);
+    console.error("Dashboard PIN function error:", error);
+    return reply({ error: "The PIN request failed. Check the function logs." }, 500);
   }
 });
