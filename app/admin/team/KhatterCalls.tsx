@@ -98,9 +98,10 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
 
  useEffect(()=>{
   if(!supabase||!uid)return;
+  const client=supabase;
   let live=true;
   const load=async()=>{
-   const r=await supabase.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).limit(12);
+   const r=await client.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).limit(12);
    if(!live||r.error)return;
    const rows=(r.data||[]) as CallRow[];setCalls(rows);setHistory(rows);
    const ringing=rows.find(c=>c.callee_id===uid&&c.status==="ringing");
@@ -109,27 +110,28 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
    if(current){const latest=rows.find(row=>row.id===current.id);if(latest&&["ended","declined","missed"].includes(latest.status)){clearActive();setStatusText("The other participant ended the call.");}}
   };
   void load();
-  const channel=supabase.channel("khatter-calls-"+uid)
+  const channel=client.channel("khatter-calls-"+uid)
    .on("postgres_changes",{event:"*",schema:"public",table:"team_calls"},()=>{void load();})
    .subscribe();
   const timer=window.setInterval(()=>void load(),5000);
-  return()=>{live=false;window.clearInterval(timer);void supabase?.removeChannel(channel);};
+  return()=>{live=false;window.clearInterval(timer);void client.removeChannel(channel);};
  },[uid,clearActive]);
 
  useEffect(()=>{
   if(!active||!supabase)return;
+  const client=supabase;
   let live=true;
   const fetchSignals=async()=>{
-   const r=await supabase!.from("team_call_signals").select("id,call_id,from_user_id,to_user_id,signal_type,payload").eq("call_id",active.id).eq("to_user_id",uid).order("created_at");
+   const r=await client.from("team_call_signals").select("id,call_id,from_user_id,to_user_id,signal_type,payload").eq("call_id",active.id).eq("to_user_id",uid).order("created_at");
    if(!live||r.error)return;
    for(const signal of (r.data||[]) as SignalRow[])await applySignal(active,signal);
   };
   void fetchSignals();
-  const channel=supabase.channel("khatter-call-signals-"+active.id)
+  const channel=client.channel("khatter-call-signals-"+active.id)
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"team_call_signals",filter:"call_id=eq."+active.id},()=>{void fetchSignals();})
    .subscribe();
   const timer=window.setInterval(()=>void fetchSignals(),1800);
-  return()=>{live=false;window.clearInterval(timer);void supabase?.removeChannel(channel);};
+  return()=>{live=false;window.clearInterval(timer);void client.removeChannel(channel);};
  },[active?.id,uid,applySignal]);
 
  useEffect(()=>{if(audioRef.current&&remoteStream){audioRef.current.srcObject=remoteStream;void audioRef.current.play().catch(()=>{});}if(videoRef.current&&remoteStream){videoRef.current.srcObject=remoteStream;void videoRef.current.play().catch(()=>{});}if(localVideoRef.current&&localStream){localVideoRef.current.srcObject=localStream;void localVideoRef.current.play().catch(()=>{});}},[remoteStream,localStream,active?.call_type]);
@@ -187,14 +189,14 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
   <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
    <label style={{display:"grid",gap:6,flex:"1 1 220px"}}>Team member<select value={personId} onChange={e=>setPersonId(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="">Choose a team member</option>{members.filter(m=>m.is_active&&m.auth_user_id&&m.auth_user_id!==uid).map(m=><option key={m.auth_user_id!} value={m.auth_user_id!}>{m.display_name} · {m.email}</option>)}</select></label>
    <label style={{display:"grid",gap:6}}>Call type<select value={kind} onChange={e=>setKind(e.target.value as "voice"|"video")} style={{padding:12,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="voice">Voice</option><option value="video">Video</option></select></label>
-   <button type="button" className="button dark-button" disabled={!personId||!!active} onClick={()=>void startCall()}>Start call</button>
+   <button type="button" className="button dark-button" disabled={!personId||!!active||!!incoming} onClick={()=>void startCall()}>Start call</button>
   </div>
   {statusText&&<p role="status" style={{marginTop:12}}>{statusText}</p>}
   {incoming&&!active&&<div role="dialog" aria-modal="true" style={{marginTop:16,padding:18,border:"1px solid #d8d0c8",borderRadius:12,background:"#faf7f3"}}><strong>Incoming {incoming.call_type} call</strong><p>{personName(incoming.caller_id)} is calling you.</p><div style={{display:"flex",gap:10}}><button type="button" className="button dark-button" onClick={()=>void acceptCall()}>Accept</button><button type="button" className="text-button" onClick={()=>void declineCall()}>Decline</button></div></div>}
   {active&&<div style={{marginTop:16,padding:16,border:"1px solid #ded8d2",borderRadius:12,background:"#f8f6f3"}}>
    <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}><div><strong>{active.call_type==="video"?"Video call":"Voice call"}</strong><p style={{margin:"4px 0"}}>{personName(active.caller_id===uid?active.callee_id:active.caller_id)} · {statusText||active.status}</p></div><button type="button" className="button dark-button" onClick={()=>void endCall()}>End call</button></div>
    {active.call_type==="video"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginTop:12}}><video ref={videoRef} autoPlay playsInline style={{width:"100%",minHeight:150,background:"#242424",borderRadius:10}}/><video ref={localVideoRef} autoPlay muted playsInline style={{width:"100%",minHeight:150,background:"#242424",borderRadius:10}}/></div>}
-   <audio ref={audioRef} autoPlay playsInline/>
+   {active.call_type==="voice"&&<audio ref={audioRef} autoPlay playsInline/>}
    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" className="text-button" onClick={toggleMic}>{micMuted?"Unmute microphone":"Mute microphone"}</button>{active.call_type==="video"&&<button type="button" className="text-button" onClick={toggleCamera}>{cameraOff?"Turn camera on":"Turn camera off"}</button>}<button type="button" className="text-button" onClick={toggleSpeaker}>{speakerMuted?"Unmute speaker":"Mute speaker"}</button></div>
   </div>}
   <div style={{marginTop:18}}><button type="button" className="text-button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Hide":"Show"} recent calls</button>{expanded&&<div style={{display:"grid",gap:8,marginTop:10}}>{recent.length?recent.map(c=><div key={c.id} style={{display:"flex",justifyContent:"space-between",gap:10,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{c.caller_id===uid?"Outgoing":"Incoming"} {c.call_type} · {personName(c.caller_id===uid?c.callee_id:c.caller_id)}</span><small>{c.status} · {new Date(c.created_at).toLocaleString("en-NZ")}</small></div>):<p>No calls yet.</p>}</div>}</div>
