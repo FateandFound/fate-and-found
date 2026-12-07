@@ -31,7 +31,9 @@ export default function KhatterCalls({members,uid,request}:{members:TeamPerson[]
  const [cameraOff,setCameraOff]=useState(false);
  const [remoteStream,setRemoteStream]=useState<MediaStream|null>(null);
  const [localStream,setLocalStream]=useState<MediaStream|null>(null);
- const [expanded,setExpanded]=useState(false);
+ const [historySearch,setHistorySearch]=useState("");
+ const [historyType,setHistoryType]=useState<"all"|"voice"|"video">("all");
+ const [historyDirection,setHistoryDirection]=useState<"all"|"incoming"|"outgoing">("all");
  const pc=useRef<RTCPeerConnection|null>(null);
  const local=useRef<MediaStream|null>(null);
  const remote=useRef<MediaStream|null>(null);
@@ -45,8 +47,13 @@ export default function KhatterCalls({members,uid,request}:{members:TeamPerson[]
  const personName=(id:string)=>members.find(m=>m.auth_user_id===id)?.display_name||members.find(m=>m.auth_user_id===id)?.email||"Team member";
  const refreshHistory=useCallback(async()=>{
   if(!supabase||!uid)return;
-  const r=await supabase.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).limit(12);
-  if(!r.error)setHistory((r.data||[]) as CallRow[]);
+  const rows:CallRow[]=[];let offset=0;const pageSize=1000;
+  while(true){
+   const r=await supabase.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
+   if(r.error){setStatusText("Could not load call history: "+r.error.message);return;}
+   const batch=(r.data||[]) as CallRow[];rows.push(...batch);if(batch.length<pageSize)break;offset+=pageSize;
+  }
+  setHistory(rows);
  },[uid]);
 
  const stopMedia=useCallback(()=>{
@@ -113,9 +120,13 @@ export default function KhatterCalls({members,uid,request}:{members:TeamPerson[]
   const client=supabase;
   let live=true;
   const load=async()=>{
-   const r=await client.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).limit(12);
-   if(!live||r.error)return;
-   const rows=(r.data||[]) as CallRow[];setCalls(rows);setHistory(rows);
+   const rows:CallRow[]=[];let offset=0;const pageSize=1000;
+   while(true){
+    const r=await client.from("team_calls").select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").or(`caller_id.eq.${uid},callee_id.eq.${uid}`).order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
+    if(!live||r.error)return;
+    const batch=(r.data||[]) as CallRow[];rows.push(...batch);if(batch.length<pageSize)break;offset+=pageSize;
+   }
+   if(!live)return;setCalls(rows);setHistory(rows);
    const ringing=rows.find(c=>c.callee_id===uid&&c.status==="ringing");
    setIncoming(previous=>ringing&&!activeRef.current?ringing:previous&&rows.some(row=>row.id===previous.id&&row.status==="ringing")?previous:null);
    const current=activeRef.current;
@@ -198,10 +209,23 @@ export default function KhatterCalls({members,uid,request}:{members:TeamPerson[]
  function toggleMic(){const next=!micMuted;local.current?.getAudioTracks().forEach(t=>t.enabled=!next);setMicMuted(next);}
  function toggleCamera(){const next=!cameraOff;local.current?.getVideoTracks().forEach(t=>t.enabled=!next);setCameraOff(next);}
  function toggleSpeaker(){const next=!speakerMuted;if(audioRef.current)audioRef.current.muted=next;if(videoRef.current)videoRef.current.muted=true;setSpeakerMuted(next);}
- const recent=history.slice(0,6);
+ const filteredHistory=history.filter(call=>{
+  const otherId=call.caller_id===uid?call.callee_id:call.caller_id;
+  const otherName=personName(otherId).toLowerCase();
+  const matchesSearch=!historySearch||otherName.includes(historySearch.toLowerCase())||call.status.includes(historySearch.toLowerCase());
+  const matchesType=historyType==="all"||call.call_type===historyType;
+  const matchesDirection=historyDirection==="all"||(historyDirection==="outgoing"?call.caller_id===uid:call.callee_id===uid);
+  return matchesSearch&&matchesType&&matchesDirection;
+ });
+ const callDuration=(call:CallRow)=>{
+  if(!call.answered_at)return "Not answered";
+  const end=call.ended_at?new Date(call.ended_at).getTime():Date.now();
+  const seconds=Math.max(0,Math.floor((end-new Date(call.answered_at).getTime())/1000));
+  return `${Math.floor(seconds/60)}m ${seconds%60}s`;
+ };
 
- return <section id="khatter-calling" className="admin-dashboard-shortcuts" style={{marginBottom:20,scrollMarginTop:24}}>
-  <div className="admin-section-heading"><p className="eyebrow">KHATTER · CALLING</p><h2>Voice &amp; video calls</h2><p>Call another active team member from the dashboard. Your browser will ask for microphone or camera permission.</p></div>
+ return <section id="khatter-calling" className="admin-dashboard-shortcuts" style={{marginTop:22,scrollMarginTop:24}}>
+  <div className="admin-section-heading"><p className="eyebrow">KHATTER · CALLING</p><h2>Voice &amp; video calls</h2><p>Call another active team member from Khatter. Your browser will ask for microphone or camera permission.</p></div>
   <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
    <label style={{display:"grid",gap:6,flex:"1 1 220px"}}>Team member<select value={personId} onChange={e=>setPersonId(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="">Choose a team member</option>{members.filter(m=>m.is_active&&m.auth_user_id&&m.auth_user_id!==uid).map(m=><option key={m.auth_user_id!} value={m.auth_user_id!}>{m.display_name} · {m.email}</option>)}</select></label>
    <label style={{display:"grid",gap:6}}>Call type<select value={kind} onChange={e=>setKind(e.target.value as "voice"|"video")} style={{padding:12,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="voice">Voice</option><option value="video">Video</option></select></label>
@@ -215,6 +239,19 @@ export default function KhatterCalls({members,uid,request}:{members:TeamPerson[]
    <audio ref={audioRef} autoPlay playsInline style={{display:"none"}}/>
    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" className="text-button" onClick={()=>{const el=audioRef.current;if(el){el.muted=false;if(videoRef.current)videoRef.current.muted=true;void el.play().then(()=>setStatusText("Audio enabled")).catch(()=>setStatusText("Allow audio playback in your browser, then try again."));}}}>Enable audio</button><button type="button" className="text-button" onClick={toggleMic}>{micMuted?"Unmute microphone":"Mute microphone"}</button>{active.call_type==="video"&&<button type="button" className="text-button" onClick={toggleCamera}>{cameraOff?"Turn camera on":"Turn camera off"}</button>}<button type="button" className="text-button" onClick={toggleSpeaker}>{speakerMuted?"Unmute speaker":"Mute speaker"}</button></div>
   </div>}
-  <div style={{marginTop:18}}><button type="button" className="text-button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Hide":"Show"} recent calls</button>{expanded&&<div style={{display:"grid",gap:8,marginTop:10}}>{recent.length?recent.map(c=><div key={c.id} style={{display:"flex",justifyContent:"space-between",gap:10,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{c.caller_id===uid?"Outgoing":"Incoming"} {c.call_type} · {personName(c.caller_id===uid?c.callee_id:c.caller_id)}</span><small>{c.status} · {new Date(c.created_at).toLocaleString("en-NZ")}</small></div>):<p>No calls yet.</p>}</div>}</div>
+  <div style={{marginTop:24,borderTop:"1px solid #e8e3de",paddingTop:18}}>
+   <div className="admin-section-heading"><p className="eyebrow">COMPLETE RECORD</p><h2>Call history</h2><p>{history.length} recorded calls across your incoming and outgoing voice and video calls.</p></div>
+   <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"12px 0"}}>
+    <input aria-label="Search call history" value={historySearch} onChange={e=>setHistorySearch(e.target.value)} placeholder="Search team member or status…" style={{flex:"1 1 220px",minWidth:0,padding:11,border:"1px solid #ddd",borderRadius:8}}/>
+    <select aria-label="Filter call type" value={historyType} onChange={e=>setHistoryType(e.target.value as "all"|"voice"|"video")} style={{padding:11,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="all">All call types</option><option value="voice">Voice calls</option><option value="video">Video calls</option></select>
+    <select aria-label="Filter call direction" value={historyDirection} onChange={e=>setHistoryDirection(e.target.value as "all"|"incoming"|"outgoing")} style={{padding:11,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="all">Incoming &amp; outgoing</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></select>
+   </div>
+   <div style={{display:"grid",gap:0}}>
+    {filteredHistory.length?filteredHistory.map(call=><article key={call.id} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:8,padding:"12px 0",borderBottom:"1px solid #eee"}}>
+     <div><strong>{call.caller_id===uid?"Outgoing":"Incoming"} {call.call_type==="video"?"video call":"voice call"}</strong><p style={{margin:"4px 0"}}>{personName(call.caller_id===uid?call.callee_id:call.caller_id)} · {call.status}</p><small>{new Date(call.created_at).toLocaleString("en-NZ")} · Duration: {callDuration(call)}</small></div>
+     <small style={{textAlign:"right"}}>{call.status==="missed"?"Missed":call.status==="declined"?"Declined":call.status==="ringing"?"Unanswered":call.status==="ended"?"Ended":"Accepted"}</small>
+    </article>):<p>{history.length?"No calls match those filters.":"No calls have been recorded yet."}</p>}
+   </div>
+  </div>
  </section>;
 }
