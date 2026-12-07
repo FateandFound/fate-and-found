@@ -6,7 +6,7 @@ import {supabase} from "@/lib/supabase";
 type TeamPerson={auth_user_id:string|null;email:string;display_name:string;is_active:boolean};
 type CallRow={id:string;caller_id:string;callee_id:string;call_type:"voice"|"video";status:"ringing"|"accepted"|"declined"|"missed"|"ended";created_at:string;answered_at:string|null;ended_at:string|null};
 type SignalRow={id:string;call_id:string;from_user_id:string;to_user_id:string;signal_type:"offer"|"answer"|"ice-candidate";payload:RTCSessionDescriptionInit|RTCIceCandidateInit};
-const ICE_SERVERS:RTCIceServer[]=[{urls:"stun:stun.l.google.com:19302"}];
+const FALLBACK_ICE_SERVERS:RTCIceServer[]=[{urls:"stun:stun.l.google.com:19302"}];
 
 export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:string}){
  const [calls,setCalls]=useState<CallRow[]>([]);
@@ -146,12 +146,12 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
   if(!target){setStatusText("Choose an active team member.");return;}
   setStatusText("Requesting microphone and camera permission…");
   try{
-   const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==="video"});
+   const iceServers=await getIceServers();\n   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:kind==="video"});
    local.current=stream;setLocalStream(stream);
    const row=await supabase.from("team_calls").insert({caller_id:uid,callee_id:personId,call_type:kind,status:"ringing"}).select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").single();
    if(row.error)throw row.error;
    const call=row.data as CallRow;activeRef.current=call;setActive(call);setIncoming(null);setStatusText("Calling "+personName(personId)+"…");
-   const connection=makePeer(call,personId,stream);
+   const connection=makePeer(call,personId,stream,iceServers);
    const offer=await connection.createOffer();await connection.setLocalDescription(offer);
    await sendSignal(call,personId,"offer",offer);
    await refreshHistory();
@@ -164,9 +164,9 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
   if(!supabase||!incoming)return;
   const call=incoming;setStatusText("Connecting…");
   try{
-   const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:call.call_type==="video"});
+   const iceServers=await getIceServers();\n   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:call.call_type==="video"});
    local.current=stream;setLocalStream(stream);activeRef.current=call;setActive(call);setIncoming(null);
-   makePeer(call,call.caller_id,stream);
+   makePeer(call,call.caller_id,stream,iceServers);
    // The caller's offer is picked up by the active-call signalling listener.
    setStatusText("Joining call…");
   }catch(e){setStatusText(e instanceof Error?e.message:"Camera or microphone permission was not granted.");}
