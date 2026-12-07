@@ -1119,3 +1119,9 @@
  .khatter-chat-section.khatter-fullscreen .team-chat-window{flex:1;min-height:0!important;height:auto!important}
  .khatter-chat-section.khatter-fullscreen .khatter-compose{flex-wrap:wrap!important}
 }
+
+
+/* Inline voice and video call shortcuts in the Khatter conversation header. */
+.khatter-call-icon{display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none!important}
+.khatter-call-icon svg{width:18px;height:18px;fill:currentColor}
+.khatter-call-icon:hover{background:#f3e9e7;border-radius:50%}
