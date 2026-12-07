@@ -62,7 +62,38 @@ export default function TeamAccessPage(){
  async function createTask(e:React.FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);const r=await supabase.from("team_tasks").insert({title:taskTitle,description:taskDesc,is_shared:taskShared,created_by:uid,due_at:taskDue?new Date(taskDue).toISOString():null}).select("id").single();if(r.error)setError(r.error.message);else{if(taskShared&&taskUsers.length){const x=await supabase.from("team_task_members").insert(taskUsers.map(id=>({task_id:r.data.id,user_id:id,invited_by:uid})));if(x.error)setError(x.error.message);}await log("Created task",taskTitle);setTaskTitle("");setTaskDesc("");setTaskDue("");setTaskShared(false);setTaskUsers([]);await load();}setBusy(false);}
  async function completeTask(t:Task){if(!supabase)return;const r=await supabase.from("team_tasks").update({completed_at:t.completed_at?null:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",t.id);if(r.error)setError(r.error.message);else{await log(t.completed_at?"Reopened task":"Completed task",t.title);await load();}}
  async function createChat(e:React.FormEvent){e.preventDefault();if(!supabase||!chatUsers.length)return;setBusy(true);setError("");const r=await supabase.rpc("create_team_conversation",{p_title:chatTitle.trim(),p_member_ids:chatUsers});if(r.error)setError(r.error.message);else{if(announcement){const u=await supabase.from("team_conversations").update({is_announcement:true}).eq("id",r.data);if(u.error)setError(u.error.message);}setChatId(r.data as string);setChatViewOpen(true);setChatTitle("");setChatUsers([]);setAnnouncement(false);setNotice("Khatter space created and saved.");await load();}setBusy(false);}
- async function send(e:React.FormEvent){e.preventDefault();if(!supabase||!chatId||(!msg.trim()&&!chatFile))return;if(chatFile&&chatFile.size>10*1024*1024){setError("Files must be 10 MB or smaller.");return;}setBusy(true);const r=await supabase.from("team_messages").insert({conversation_id:chatId,sender_id:uid,body:msg.trim()||"Attachment",reply_to_id:replyTo?.id||null}).select("id").single();if(r.error)setError(r.error.message);else if(chatFile){const safe=chatFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path=chatId+"/"+uid+"/"+Date.now()+"-"+safe;const up=await supabase.storage.from("khatter-attachments").upload(path,chatFile,{contentType:chatFile.type||"application/octet-stream",upsert:false});if(up.error)setError(up.error.message);else{const a=await supabase.from("team_message_attachments").insert({message_id:r.data.id,conversation_id:chatId,uploaded_by:uid,file_name:chatFile.name,storage_path:path,mime_type:chatFile.type||"application/octet-stream",file_size:chatFile.size});if(a.error)setError(a.error.message);}}if(!r.error){setMsg("");setChatFile(null);setReplyTo(null);const input=document.getElementById("khatter-file") as HTMLInputElement|null;if(input)input.value="";}setBusy(false);}
+ async function send(e:React.FormEvent){
+  e.preventDefault();
+  if(!supabase||!chatId||(!msg.trim()&&!chatFile))return;
+  if(chatFile&&chatFile.size>10*1024*1024){setError("Files must be 10 MB or smaller.");return;}
+  setBusy(true);setError("");
+  let uploadedPath:string|null=null;
+  try{
+   if(chatFile){
+    const safe=chatFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    uploadedPath=chatId+"/"+uid+"/"+Date.now()+"-"+safe;
+    const up=await supabase.storage.from("khatter-attachments").upload(uploadedPath,chatFile,{contentType:chatFile.type||"application/octet-stream",upsert:false});
+    if(up.error)throw up.error;
+   }
+   const created=await supabase.from("team_messages").insert({conversation_id:chatId,sender_id:uid,body:msg.trim()||"Attachment",reply_to_id:replyTo?.id||null}).select("id").single();
+   if(created.error)throw created.error;
+   if(chatFile&&uploadedPath){
+    const attachment=await supabase.from("team_message_attachments").insert({message_id:created.data.id,conversation_id:chatId,uploaded_by:uid,file_name:chatFile.name,storage_path:uploadedPath,mime_type:chatFile.type||"application/octet-stream",file_size:chatFile.size});
+    if(attachment.error){
+     await supabase.storage.from("khatter-attachments").remove([uploadedPath]);
+     await supabase.from("team_messages").delete().eq("id",created.data.id).eq("sender_id",uid);
+     throw attachment.error;
+    }
+   }
+   setMsg("");setChatFile(null);setReplyTo(null);
+   const input=document.getElementById("khatter-file") as HTMLInputElement|null;
+   if(input)input.value="";
+  }catch(error){
+   const message=error as {message?:string};
+   setError(message?.message||"The message could not be sent. Your draft has been kept.");
+   if(uploadedPath)await supabase.storage.from("khatter-attachments").remove([uploadedPath]);
+  }finally{setBusy(false);}
+ }
  async function saveEdit(m:Msg){if(!supabase||!editingBody.trim())return;const r=await supabase.from("team_messages").update({body:editingBody.trim(),edited_at:new Date().toISOString()}).eq("id",m.id).eq("sender_id",uid);if(r.error)setError(r.error.message);else{setEditingId("");setEditingBody("");}}
  async function deleteMessage(m:Msg){if(!supabase||!window.confirm("Delete this message?"))return;const r=await supabase.from("team_messages").update({deleted_at:new Date().toISOString()}).eq("id",m.id).eq("sender_id",uid);if(r.error)setError(r.error.message);else setMsgs(rows=>rows.map(x=>x.id===m.id?{...x,deleted_at:new Date().toISOString()}:x));}
  async function togglePin(m:Msg){if(!supabase)return;const pinned=!!(m as Msg&{pinned_at?:string|null}).pinned_at;const r=await supabase.from("team_messages").update({pinned_at:pinned?null:new Date().toISOString(),pinned_by:pinned?null:uid}).eq("id",m.id);if(r.error)setError(r.error.message);else setMsgs(rows=>rows.map(x=>x.id===m.id?{...x,pinned_at:pinned?null:new Date().toISOString(),pinned_by:pinned?null:uid}:x));}
