@@ -19,10 +19,12 @@ Deno.serve(async (req) => {
   try {
     const projectUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const turnKeyId = Deno.env.get("TURN_KEY_ID");
-    const turnKeySecret = Deno.env.get("TURN_KEY_API_TOKEN");
+    const turnixToken = Deno.env.get("TURNIX_API_TOKEN");
 
-    if (!projectUrl || !anonKey) return json({ error: "Supabase authentication is not configured." }, 503);
+    if (!projectUrl || !anonKey) {
+      console.error("Khatter TURN: Supabase environment is incomplete.");
+      return json({ error: "Call authentication is not configured." }, 503);
+    }
 
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
     if (!token) return json({ error: "Sign in is required." }, 401);
@@ -34,37 +36,50 @@ Deno.serve(async (req) => {
     const { data, error } = await client.auth.getUser(token);
     if (error || !data.user) return json({ error: "Your session is invalid. Sign in again." }, 401);
 
-    if (!turnKeyId || !turnKeySecret) {
-      return json({ error: "Cloudflare TURN is not configured. Add TURN_KEY_ID and TURN_KEY_API_TOKEN to this Supabase Edge Function's secrets." }, 503);
+    if (!turnixToken) {
+      console.error("Khatter TURN: TURNIX_API_TOKEN secret is missing.");
+      return json({ error: "The Khatter call relay is not configured yet. Contact an administrator." }, 503);
     }
 
-    const ttl = Math.min(Math.max(Number(Deno.env.get("TURN_TTL_SECONDS") || "86400"), 3600), 86400);
-    const response = await fetch(
-      `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(turnKeyId)}/credentials/generate-ice-servers`,
-      {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    let relayResponse: Response;
+    try {
+      relayResponse = await fetch("https://turnix.io/api/v1/credentials/ice", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${turnKeySecret}`,
+          Authorization: `Bearer ${turnixToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ ttl }),
-      },
-    );
-
-    if (!response.ok) {
-      const detail = await response.text();
-      console.error("Cloudflare TURN credential request failed:", response.status, detail);
-      return json({ error: "Cloudflare could not issue TURN credentials. Check the TURN key ID, secret, and account status." }, 502);
+        body: JSON.stringify({ ttl: 3600 }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
     }
 
-    const payload = await response.json();
+    if (!relayResponse.ok) {
+      const detail = await relayResponse.text();
+      console.error("Turnix credential request failed:", relayResponse.status, detail);
+      if (relayResponse.status === 429) {
+        return json({ error: "The free TURN relay allowance has been reached. Try again after the allowance resets." }, 429);
+      }
+      return json({ error: "The call relay provider could not issue credentials. Check the Turnix project and API token." }, 502);
+    }
+
+    const payload = await relayResponse.json();
     if (!Array.isArray(payload?.iceServers) || payload.iceServers.length === 0) {
-      return json({ error: "Cloudflare returned an invalid ICE server configuration." }, 502);
+      console.error("Turnix returned an invalid ICE server response.");
+      return json({ error: "The call relay provider returned an invalid configuration." }, 502);
     }
 
-    return json({ iceServers: payload.iceServers, expiresIn: ttl });
+    return json({ iceServers: payload.iceServers, expiresAt: payload.expiresAt });
   } catch (error) {
     console.error("Khatter TURN configuration error:", error);
-    return json({ error: "Could not create secure call relay credentials." }, 500);
+    return json({
+      error: error instanceof Error && error.name === "AbortError"
+        ? "The call relay provider timed out. Please try again."
+        : "Could not securely obtain call relay credentials.",
+    }, 502);
   }
 });
