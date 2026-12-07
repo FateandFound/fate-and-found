@@ -156,7 +156,8 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
   if(!target){setStatusText("Choose an active team member.");return;}
   setStatusText("Requesting microphone and camera permission…");
   try{
-   const iceServers=await getIceServers();\n   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:kind==="video"});
+   const iceServers=await getIceServers();
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:kind==="video"});
    local.current=stream;setLocalStream(stream);
    const row=await supabase.from("team_calls").insert({caller_id:uid,callee_id:personId,call_type:kind,status:"ringing"}).select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").single();
    if(row.error)throw row.error;
@@ -174,7 +175,8 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
   if(!supabase||!incoming)return;
   const call=incoming;setStatusText("Connecting…");
   try{
-   const iceServers=await getIceServers();\n   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:call.call_type==="video"});
+   const iceServers=await getIceServers();
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:call.call_type==="video"});
    local.current=stream;setLocalStream(stream);activeRef.current=call;setActive(call);setIncoming(null);
    makePeer(call,call.caller_id,stream,iceServers);
    // The caller's offer is picked up by the active-call signalling listener.
