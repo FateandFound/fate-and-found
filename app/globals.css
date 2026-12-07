@@ -1065,3 +1065,38 @@
  .khatter-fullscreen .team-chat-layout>aside{flex:0 0 auto;max-height:76px}
  .khatter-fullscreen .team-chat-window{flex:1;min-height:0!important;height:auto!important}
 }
+
+
+/* Khatter Messenger-style app flow */
+.khatter-app-view{min-height:620px;height:min( calc(100vh - 230px), 820px);background:#fff;border:1px solid #e8e6e3;border-radius:20px;overflow:hidden;display:flex}
+.khatter-app-view>aside{width:100%;max-width:none;flex:1;border-right:0;overflow-y:auto;padding:22px;background:#fff}
+.khatter-app-view.khatter-chat-open>aside{display:none}
+.khatter-app-view .team-chat-window{display:none}
+.khatter-app-view.khatter-chat-open .team-chat-window{display:flex;flex:1;min-width:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
+.khatter-inbox-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding:0 4px}
+.khatter-inbox-heading .eyebrow{margin:0 0 4px}
+.khatter-inbox-heading h2{margin:0;font-size:28px;letter-spacing:-.04em}
+.khatter-app-view>aside>button{width:100%;display:flex;align-items:center;gap:13px;text-align:left;padding:12px;border:0;border-radius:14px;background:transparent;color:inherit;cursor:pointer}
+.khatter-app-view>aside>button:hover,.khatter-app-view>aside>button.is-selected{background:#f7f3f2}
+.khatter-app-view .khatter-conversation-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;background:#f0e2e1;color:#754b4d;font-weight:700;font-size:17px}
+.khatter-app-view .khatter-conversation-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.khatter-app-view .khatter-conversation-copy strong{font-size:14px}
+.khatter-app-view .khatter-conversation-copy small{font-size:12px;color:#85817e}
+.khatter-app-view .khatter-window-heading{min-height:76px;padding:14px 20px;border-bottom:1px solid #eee}
+.khatter-app-view .khatter-back-inbox{display:none;border:0;background:transparent;font-size:23px;padding:6px 10px 6px 0;cursor:pointer}
+.khatter-app-view .khatter-back-toolbar{margin-right:auto}
+.khatter-app-view .team-chat-messages{flex:1;min-height:0;overflow:auto;padding:24px clamp(16px,4vw,52px)}
+.khatter-app-view .khatter-compose{padding:16px 22px;border-top:1px solid #eee}
+.khatter-new-conversation{margin-bottom:16px}
+.khatter-new-conversation>details{border:1px solid #e8e6e3;border-radius:16px;padding:14px 18px;background:#fff}
+.khatter-new-conversation>details>summary{cursor:pointer;font-weight:600;list-style:none}
+.khatter-new-conversation>details>summary::-webkit-details-marker{display:none}
+@media(max-width:760px){
+ .khatter-app-view{height:calc(100dvh - 190px);min-height:520px;border-radius:14px}
+ .khatter-app-view.khatter-chat-open>aside{display:none}
+ .khatter-app-view.khatter-chat-open .team-chat-window{display:flex}
+ .khatter-app-view.khatter-chat-open .khatter-back-inbox{display:inline-flex}
+ .khatter-app-view .khatter-window-heading{padding:10px 12px}
+ .khatter-app-view .team-chat-messages{padding:16px 12px}
+ .khatter-app-view .khatter-compose{padding:12px}
+}
