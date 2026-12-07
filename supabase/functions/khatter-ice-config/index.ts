@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     const urls = (Deno.env.get("TURN_URLS") || "").split(",").map((value) => value.trim()).filter(Boolean);
     if (!projectUrl || !anonKey) return json({ error: "Supabase auth is not configured." }, 503);
 
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Sign in is required." }, 401);
     const client = createClient(projectUrl, anonKey, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
     const { data, error } = await client.auth.getUser(token);
