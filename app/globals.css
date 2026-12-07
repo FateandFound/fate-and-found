@@ -1102,3 +1102,18 @@
 }
 
 .khatter-hidden{display:none!important}
+
+
+/* Khatter stays in a full-viewport app shell whenever its dashboard tab is active */
+.admin-page.khatter-fullscreen{position:fixed!important;inset:0!important;z-index:120!important;width:100vw!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;display:flex!important;overflow:hidden!important;background:#fff!important;border-radius:0!important}
+.admin-page.khatter-fullscreen>.admin-sidebar{display:none!important}
+.admin-page.khatter-fullscreen>.admin-dashboard-main{width:100%!important;max-width:none!important;min-width:0!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+.admin-page.khatter-fullscreen .admin-dashboard-top{display:none!important}
+.admin-page.khatter-fullscreen .admin-dashboard-content{width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;flex:1!important;margin:0!important;padding:16px 20px!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+.admin-page.khatter-fullscreen .khatter-chat-section{display:flex!important;flex:1!important;min-height:0!important;flex-direction:column!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.admin-page.khatter-fullscreen .khatter-app-view{width:100%!important;height:100%!important;min-height:0!important;flex:1!important;border-radius:0!important;border:0!important}
+.admin-page.khatter-fullscreen .khatter-app-view.khatter-chat-open .team-chat-window{height:100%!important;min-height:0!important}
+@media(max-width:760px){
+ .admin-page.khatter-fullscreen .admin-dashboard-content{padding:8px!important}
+ .admin-page.khatter-fullscreen .khatter-app-view{height:100%!important;min-height:0!important}
+}
