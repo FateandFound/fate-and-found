@@ -26,12 +26,24 @@ export default function SalesAnalyticsAdmin() {
 
   const load = useCallback(async () => {
     if (!supabase) return;
-    const { data, error } = await supabase
-      .from("orders")
-      .select("id,total,payment_status,order_status,fulfilment_method,created_at,order_items(product_name,quantity,line_total)")
-      .order("created_at", { ascending: false });
-    if (error) setMessage(error.message);
-    else setOrders((data || []) as Order[]);
+    setMessage("");
+    const pageSize = 500;
+    const allRows: Order[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("id,total,payment_status,order_status,fulfilment_method,created_at,order_items(product_name,quantity,line_total)")
+        .order("created_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) {
+        setMessage("Could not load the complete sales report: " + error.message);
+        return;
+      }
+      const rows = (data || []) as Order[];
+      allRows.push(...rows);
+      if (rows.length < pageSize) break;
+    }
+    setOrders(allRows);
   }, []);
 
   useEffect(() => {
