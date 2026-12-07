@@ -198,7 +198,7 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
  function toggleSpeaker(){const next=!speakerMuted;if(audioRef.current)audioRef.current.muted=next;if(videoRef.current)videoRef.current.muted=next;setSpeakerMuted(next);}
  const recent=history.slice(0,6);
 
- return <section className="admin-dashboard-shortcuts" style={{marginBottom:20}}>
+ return <section id="khatter-calling" className="admin-dashboard-shortcuts" style={{marginBottom:20,scrollMarginTop:24}}>
   <div className="admin-section-heading"><p className="eyebrow">KHATTER · CALLING</p><h2>Voice &amp; video calls</h2><p>Call another active team member from the dashboard. Your browser will ask for microphone or camera permission.</p></div>
   <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
    <label style={{display:"grid",gap:6,flex:"1 1 220px"}}>Team member<select value={personId} onChange={e=>setPersonId(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8,background:"white"}}><option value="">Choose a team member</option>{members.filter(m=>m.is_active&&m.auth_user_id&&m.auth_user_id!==uid).map(m=><option key={m.auth_user_id!} value={m.auth_user_id!}>{m.display_name} · {m.email}</option>)}</select></label>
