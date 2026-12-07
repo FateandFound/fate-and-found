@@ -104,7 +104,9 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
    if(!live||r.error)return;
    const rows=(r.data||[]) as CallRow[];setCalls(rows);setHistory(rows);
    const ringing=rows.find(c=>c.callee_id===uid&&c.status==="ringing");
-   if(ringing&&!activeRef.current)setIncoming(ringing);
+   setIncoming(previous=>ringing&&!activeRef.current?ringing:previous&&rows.some(row=>row.id===previous.id&&row.status==="ringing")?previous:null);
+   const current=activeRef.current;
+   if(current){const latest=rows.find(row=>row.id===current.id);if(latest&&["ended","declined","missed"].includes(latest.status)){clearActive();setStatusText("The other participant ended the call.");}}
   };
   void load();
   const channel=supabase.channel("khatter-calls-"+uid)
@@ -112,7 +114,7 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
    .subscribe();
   const timer=window.setInterval(()=>void load(),5000);
   return()=>{live=false;window.clearInterval(timer);void supabase?.removeChannel(channel);};
- },[uid]);
+ },[uid,clearActive]);
 
  useEffect(()=>{
   if(!active||!supabase)return;
