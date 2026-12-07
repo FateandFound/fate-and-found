@@ -18,7 +18,7 @@ async function getIceServers():Promise<RTCIceServer[]>{
  return FALLBACK_ICE_SERVERS;
 }
 
-export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:string}){
+export default function KhatterCalls({members,uid,request}:{members:TeamPerson[];uid:string;request:{targetId:string;kind:"voice"|"video";nonce:number}|null}){
  const [calls,setCalls]=useState<CallRow[]>([]);
  const [active,setActive]=useState<CallRow|null>(null);
  const [incoming,setIncoming]=useState<CallRow|null>(null);
@@ -146,30 +146,32 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
   return()=>{live=false;window.clearInterval(timer);void client.removeChannel(channel);};
  },[active?.id,uid,applySignal]);
 
- useEffect(()=>{if(audioRef.current&&remoteStream){audioRef.current.srcObject=remoteStream;void audioRef.current.play().catch(()=>{});}if(videoRef.current&&remoteStream){videoRef.current.srcObject=remoteStream;void videoRef.current.play().catch(()=>{});}if(localVideoRef.current&&localStream){localVideoRef.current.srcObject=localStream;void localVideoRef.current.play().catch(()=>{});}},[remoteStream,localStream,active?.call_type]);
+ useEffect(()=>{let live=true;const play=async(el:HTMLMediaElement|null,stream:MediaStream|null)=>{if(!el||!stream)return;el.srcObject=stream;try{await el.play();}catch{if(live)setStatusText("Call connected. If you cannot hear audio, select Enable audio.");}};if(remoteStream){void play(audioRef.current,remoteStream);void play(videoRef.current,remoteStream);}if(localStream)void play(localVideoRef.current,localStream);return()=>{live=false;};},[remoteStream,localStream,active?.call_type]);
 
  useEffect(()=>()=>{stopMedia();},[stopMedia]);
 
- async function startCall(){
-  if(!supabase||!personId||personId===uid)return;
-  const target=members.find(m=>m.auth_user_id===personId&&m.is_active);
+ async function startCall(targetId=personId,callKind=kind){
+  if(!supabase||!targetId||targetId===uid)return;
+  const target=members.find(m=>m.auth_user_id===targetId&&m.is_active);
   if(!target){setStatusText("Choose an active team member.");return;}
   setStatusText("Requesting microphone and camera permission…");
   try{
    const iceServers=await getIceServers();
-   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:kind==="video"});
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:callKind==="video"});
    local.current=stream;setLocalStream(stream);
-   const row=await supabase.from("team_calls").insert({caller_id:uid,callee_id:personId,call_type:kind,status:"ringing"}).select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").single();
+   const row=await supabase.from("team_calls").insert({caller_id:uid,callee_id:targetId,call_type:callKind,status:"ringing"}).select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").single();
    if(row.error)throw row.error;
-   const call=row.data as CallRow;activeRef.current=call;setActive(call);setIncoming(null);setStatusText("Calling "+personName(personId)+"…");
-   const connection=makePeer(call,personId,stream,iceServers);
+   const call=row.data as CallRow;activeRef.current=call;setActive(call);setIncoming(null);setStatusText("Calling "+personName(targetId)+"…");
+   const connection=makePeer(call,targetId,stream,iceServers);
    const offer=await connection.createOffer();await connection.setLocalDescription(offer);
-   await sendSignal(call,personId,"offer",offer);
+   await sendSignal(call,targetId,"offer",offer);
    await refreshHistory();
   }catch(e){
    stopMedia();setStatusText(e instanceof Error?e.message:"Unable to start the call. Check camera and microphone permissions.");
   }
  }
+
+ useEffect(()=>{if(!request)return;setPersonId(request.targetId);setKind(request.kind);void startCall(request.targetId,request.kind);},[request]);
 
  async function acceptCall(){
   if(!supabase||!incoming)return;
@@ -195,7 +197,7 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
  }
  function toggleMic(){const next=!micMuted;local.current?.getAudioTracks().forEach(t=>t.enabled=!next);setMicMuted(next);}
  function toggleCamera(){const next=!cameraOff;local.current?.getVideoTracks().forEach(t=>t.enabled=!next);setCameraOff(next);}
- function toggleSpeaker(){const next=!speakerMuted;if(audioRef.current)audioRef.current.muted=next;if(videoRef.current)videoRef.current.muted=next;setSpeakerMuted(next);}
+ function toggleSpeaker(){const next=!speakerMuted;if(audioRef.current)audioRef.current.muted=next;if(videoRef.current)videoRef.current.muted=true;setSpeakerMuted(next);}
  const recent=history.slice(0,6);
 
  return <section id="khatter-calling" className="admin-dashboard-shortcuts" style={{marginBottom:20,scrollMarginTop:24}}>
@@ -209,9 +211,9 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
   {incoming&&!active&&<div role="dialog" aria-modal="true" style={{marginTop:16,padding:18,border:"1px solid #d8d0c8",borderRadius:12,background:"#faf7f3"}}><strong>Incoming {incoming.call_type} call</strong><p>{personName(incoming.caller_id)} is calling you.</p><div style={{display:"flex",gap:10}}><button type="button" className="button dark-button" onClick={()=>void acceptCall()}>Accept</button><button type="button" className="text-button" onClick={()=>void declineCall()}>Decline</button></div></div>}
   {active&&<div style={{marginTop:16,padding:16,border:"1px solid #ded8d2",borderRadius:12,background:"#f8f6f3"}}>
    <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}><div><strong>{active.call_type==="video"?"Video call":"Voice call"}</strong><p style={{margin:"4px 0"}}>{personName(active.caller_id===uid?active.callee_id:active.caller_id)} · {statusText||active.status}</p></div><button type="button" className="button dark-button" onClick={()=>void endCall()}>End call</button></div>
-   {active.call_type==="video"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginTop:12}}><video ref={videoRef} autoPlay playsInline style={{width:"100%",minHeight:150,background:"#242424",borderRadius:10}}/><video ref={localVideoRef} autoPlay muted playsInline style={{width:"100%",minHeight:150,background:"#242424",borderRadius:10}}/></div>}
-   {active.call_type==="voice"&&<audio ref={audioRef} autoPlay playsInline/>}
-   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" className="text-button" onClick={()=>{const el=active.call_type==="video"?videoRef.current:audioRef.current;if(el){el.muted=false;void el.play().then(()=>setStatusText("Audio enabled")).catch(()=>setStatusText("Allow audio playback in your browser, then try again."));}}}>Enable audio</button><button type="button" className="text-button" onClick={toggleMic}>{micMuted?"Unmute microphone":"Mute microphone"}</button>{active.call_type==="video"&&<button type="button" className="text-button" onClick={toggleCamera}>{cameraOff?"Turn camera on":"Turn camera off"}</button>}<button type="button" className="text-button" onClick={toggleSpeaker}>{speakerMuted?"Unmute speaker":"Mute speaker"}</button></div>
+   {active.call_type==="video"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginTop:12}}><video ref={videoRef} autoPlay muted playsInline style={{width:"100%",minHeight:150,background:"#242424",borderRadius:10}}/><video ref={localVideoRef} autoPlay muted playsInline style={{width:"100%",minHeight:150,background:"#242424",borderRadius:10}}/></div>}
+   <audio ref={audioRef} autoPlay playsInline style={{display:"none"}}/>
+   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" className="text-button" onClick={()=>{const el=audioRef.current;if(el){el.muted=false;if(videoRef.current)videoRef.current.muted=true;void el.play().then(()=>setStatusText("Audio enabled")).catch(()=>setStatusText("Allow audio playback in your browser, then try again."));}}}>Enable audio</button><button type="button" className="text-button" onClick={toggleMic}>{micMuted?"Unmute microphone":"Mute microphone"}</button>{active.call_type==="video"&&<button type="button" className="text-button" onClick={toggleCamera}>{cameraOff?"Turn camera on":"Turn camera off"}</button>}<button type="button" className="text-button" onClick={toggleSpeaker}>{speakerMuted?"Unmute speaker":"Mute speaker"}</button></div>
   </div>}
   <div style={{marginTop:18}}><button type="button" className="text-button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Hide":"Show"} recent calls</button>{expanded&&<div style={{display:"grid",gap:8,marginTop:10}}>{recent.length?recent.map(c=><div key={c.id} style={{display:"flex",justifyContent:"space-between",gap:10,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{c.caller_id===uid?"Outgoing":"Incoming"} {c.call_type} · {personName(c.caller_id===uid?c.callee_id:c.caller_id)}</span><small>{c.status} · {new Date(c.created_at).toLocaleString("en-NZ")}</small></div>):<p>No calls yet.</p>}</div>}</div>
  </section>;
