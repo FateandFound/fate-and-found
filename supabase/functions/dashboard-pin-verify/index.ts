@@ -26,6 +26,7 @@ async function hash(value) {
 }
 
 Deno.serve(async (request) => {
+  let diagnosticStage = "request-start";
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -35,6 +36,7 @@ Deno.serve(async (request) => {
   }
 
   try {
+    diagnosticStage = "read-environment";
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -44,7 +46,9 @@ Deno.serve(async (request) => {
       return reply({ error: "Supabase environment variables are missing." }, 503);
     }
 
+    diagnosticStage = "parse-request-body";
     const body = await request.json();
+    diagnosticStage = "create-admin-client";
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -96,11 +100,13 @@ Deno.serve(async (request) => {
       return reply({ success: true });
     }
 
+    diagnosticStage = "validate-pin";
     const pin = typeof body.pin === "string" ? body.pin : "";
     if (!/^[0-9]{4}$/.test(pin)) {
       return reply({ error: "Enter your four-digit PIN." }, 400);
     }
 
+    diagnosticStage = "check-attempt-limit";
     const ip = request.headers.get("cf-connecting-ip") ||
       (request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
     const ipHash = await hash(ip + ":" + serviceKey);
@@ -121,6 +127,7 @@ Deno.serve(async (request) => {
       return reply({ error: "Too many attempts. Try again in 15 minutes." }, 429);
     }
 
+    diagnosticStage = "load-pin-configuration";
     const config = await admin
       .from("dashboard_pin_config")
       .select("pin_hash")
@@ -132,6 +139,7 @@ Deno.serve(async (request) => {
       return reply({ error: "Could not load the PIN configuration." }, 500);
     }
 
+    diagnosticStage = "compare-pin";
     const correct = config.data && config.data.pin_hash
       ? await hash(pin + ":" + serviceKey) === config.data.pin_hash
       : Boolean(initialPin && /^[0-9]{4}$/.test(initialPin) && pin === initialPin);
@@ -145,6 +153,7 @@ Deno.serve(async (request) => {
       return reply({ error: "Incorrect PIN." }, 401);
     }
 
+    diagnosticStage = "clear-attempts";
     const cleared = await admin.from("dashboard_pin_attempts").delete().eq("ip_hash", ipHash);
     if (cleared.error) console.error(cleared.error);
 
@@ -156,7 +165,7 @@ Deno.serve(async (request) => {
       stack: error && error.stack ? String(error.stack) : "",
       cause: error && error.cause ? String(error.cause) : "",
     };
-    console.error("Dashboard PIN function failure:", JSON.stringify(diagnostic));
+    console.error("Dashboard PIN function failure at stage " + diagnosticStage + ": " + JSON.stringify(diagnostic));
     return reply({ error: "The PIN request failed. Check the function logs." }, 500);
   }
 });
