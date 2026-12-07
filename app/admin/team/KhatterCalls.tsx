@@ -8,6 +8,16 @@ type CallRow={id:string;caller_id:string;callee_id:string;call_type:"voice"|"vid
 type SignalRow={id:string;call_id:string;from_user_id:string;to_user_id:string;signal_type:"offer"|"answer"|"ice-candidate";payload:RTCSessionDescriptionInit|RTCIceCandidateInit};
 const FALLBACK_ICE_SERVERS:RTCIceServer[]=[{urls:"stun:stun.l.google.com:19302"}];
 
+async function getIceServers():Promise<RTCIceServer[]>{
+ if(!supabase)return FALLBACK_ICE_SERVERS;
+ try{
+  const result=await supabase.functions.invoke("khatter-ice-config");
+  const servers=result.data?.iceServers;
+  if(!result.error&&Array.isArray(servers)&&servers.length)return servers as RTCIceServer[];
+ }catch{}
+ return FALLBACK_ICE_SERVERS;
+}
+
 export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:string}){
  const [calls,setCalls]=useState<CallRow[]>([]);
  const [active,setActive]=useState<CallRow|null>(null);
@@ -54,8 +64,8 @@ export default function KhatterCalls({members,uid}:{members:TeamPerson[];uid:str
   if(r.error){setStatusText("Call connection error: "+r.error.message);throw r.error;}
  },[uid]);
 
- const makePeer=useCallback((call:CallRow,peerId:string,stream:MediaStream)=>{
-  const connection=new RTCPeerConnection({iceServers:ICE_SERVERS});
+ const makePeer=useCallback((call:CallRow,peerId:string,stream:MediaStream,iceServers:RTCIceServer[])=>{
+  const connection=new RTCPeerConnection({iceServers,iceTransportPolicy:"all"});
   pc.current=connection;
   stream.getTracks().forEach(track=>connection.addTrack(track,stream));
   connection.ontrack=(event)=>{
