@@ -13,12 +13,12 @@ const conditions = ["New", "Excellent", "Very Good", "Good", "Fair"];
 const emptyForm = { name:"", description:"", price:"", category:"Tops", brand:"", size:"", weight_grams:"500", condition:"Good", stock_status:"available" as Product["stock_status"], is_published:false };
 
 function getImageMimeType(file:File):string|null {
-  const allowed = ["image/jpeg","image/png","image/webp"];
-  if (allowed.includes(file.type)) return file.type;
+  // Use the extension because Safari can report an empty MIME type for WebP.
   const extension = file.name.toLowerCase().split(".").pop();
   if (extension === "jpg" || extension === "jpeg") return "image/jpeg";
   if (extension === "png") return "image/png";
   if (extension === "webp") return "image/webp";
+  if (["image/jpeg","image/png","image/webp"].includes(file.type)) return file.type;
   return null;
 }
 
@@ -147,8 +147,10 @@ export default function AdminPage() {
       for (const file of files) {
         const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]+/g,"-");
         const path = crypto.randomUUID() + "-" + safeName;
-        const {error:uploadError} = await supabase.storage.from("product-images").upload(path,file,{contentType:getImageMimeType(file) || undefined});
-        if (uploadError) throw uploadError;
+        const contentType = getImageMimeType(file);
+        if (!contentType) throw new Error("Unsupported image format. Use JPG, PNG or WebP.");
+        const {error:uploadError} = await supabase.storage.from("product-images").upload(path,file,{contentType,upsert:false});
+        if (uploadError) throw new Error("Photo upload failed (" + file.name + "): " + uploadError.message);
         imageUrls.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
       }
       const payload = {name:form.name.trim(),description:form.description.trim(),price:Number(form.price),category:form.category,brand:form.brand.trim() || null,size:form.size.trim() || null,weight_grams:Math.max(1,Math.round(Number(form.weight_grams)||500)),condition:form.condition,images:imageUrls,stock_status:form.stock_status,is_published:form.is_published};
@@ -157,7 +159,8 @@ export default function AdminPage() {
       setMessage(editingId ? "Product updated." : "Product added.");
       resetForm(); await loadProducts();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save this product.");
+      const detail = error instanceof Error ? error.message : (typeof error === "object" && error !== null && "message" in error ? String((error as {message:unknown}).message) : String(error));
+      setMessage("Could not save this product: " + detail);
     } finally { setBusy(false); }
   }
 
