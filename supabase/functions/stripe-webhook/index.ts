@@ -1,0 +1,124 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+function hex(bytes: ArrayBuffer): string {
+  return Array.from(new Uint8Array(bytes), (value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifyStripeSignature(payload: string, signatureHeader: string, secret: string): Promise<boolean> {
+  const parts = signatureHeader.split(",").map((part) => part.split("=", 2));
+  const timestamp = parts.find(([key]) => key === "t")?.[1];
+  const signatures = parts.filter(([key]) => key === "v1").map(([, value]) => value);
+  if (!timestamp || signatures.length === 0 || !/^\d+$/.test(timestamp)) return false;
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+
+  const encoder = new TextEncoder();
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = hex(await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(`${timestamp}.${payload}`)));
+  return signatures.some((signature) => {
+    if (signature.length !== digest.length) return false;
+    let difference = 0;
+    for (let index = 0; index < digest.length; index++) {
+      difference |= digest.charCodeAt(index) ^ signature.charCodeAt(index);
+    }
+    return difference === 0;
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!webhookSecret || !url || !serviceKey) {
+      throw new Error("Stripe webhook is not configured.");
+    }
+
+    const payload = await req.text();
+    const signature = req.headers.get("Stripe-Signature") || "";
+    if (!(await verifyStripeSignature(payload, signature, webhookSecret))) {
+      return json({ error: "Invalid Stripe signature." }, 400);
+    }
+
+    const event = JSON.parse(payload);
+    const session = event?.data?.object;
+    if (!session?.id) return json({ received: true });
+
+    const supportedEvents = new Set([
+      "checkout.session.completed",
+      "checkout.session.async_payment_succeeded",
+      "checkout.session.async_payment_failed",
+      "checkout.session.expired",
+    ]);
+    if (!supportedEvents.has(event.type)) return json({ received: true });
+
+    const orderId = session.metadata?.order_id;
+    if (!orderId) return json({ received: true });
+
+    const client = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: order, error: lookupError } = await client
+      .from("orders")
+      .select("id,payment_status,order_status,stripe_checkout_session_id")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!order || order.stripe_checkout_session_id !== session.id) {
+      // Ignore unrelated or superseded sessions; acknowledge to prevent endless retries.
+      return json({ received: true });
+    }
+
+    const paid = (
+      event.type === "checkout.session.async_payment_succeeded" ||
+      (event.type === "checkout.session.completed" && session.payment_status === "paid")
+    );
+
+    if (paid) {
+      if (order.payment_status !== "paid") {
+        const paymentIntent = typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id || null;
+        const { error } = await client.from("orders").update({
+          payment_status: "paid",
+          payment_method: "stripe",
+          stripe_payment_intent_id: paymentIntent,
+          order_status: "processing",
+          updated_at: new Date().toISOString(),
+        }).eq("id", orderId).eq("stripe_checkout_session_id", session.id);
+        if (error) throw error;
+      }
+    } else if (
+      event.type === "checkout.session.async_payment_failed" ||
+      event.type === "checkout.session.expired"
+    ) {
+      if (order.payment_status !== "paid" && order.order_status !== "cancelled") {
+        const { error } = await client.from("orders").update({
+          payment_status: "failed",
+          order_status: "cancelled",
+          updated_at: new Date().toISOString(),
+        }).eq("id", orderId).eq("stripe_checkout_session_id", session.id);
+        if (error) throw error;
+      }
+    }
+
+    return json({ received: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Webhook processing failed.";
+    return json({ error: message }, 500);
+  }
+});
