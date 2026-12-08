@@ -12,6 +12,16 @@ const categories = ["Tops", "Bottoms", "Dresses", "Knitwear", "Outerwear", "Shoe
 const conditions = ["New", "Excellent", "Very Good", "Good", "Fair"];
 const emptyForm = { name:"", description:"", price:"", category:"Tops", brand:"", size:"", weight_grams:"500", condition:"Good", stock_status:"available" as Product["stock_status"], is_published:false };
 
+function getImageMimeType(file:File):string|null {
+  const allowed = ["image/jpeg","image/png","image/webp"];
+  if (allowed.includes(file.type)) return file.type;
+  const extension = file.name.toLowerCase().split(".").pop();
+  if (extension === "jpg" || extension === "jpeg") return "image/jpeg";
+  if (extension === "png") return "image/png";
+  if (extension === "webp") return "image/webp";
+  return null;
+}
+
 export default function AdminPage() {
   const [sessionReady,setSessionReady] = useState(false);
   const [signedIn,setSignedIn] = useState(false);
@@ -137,7 +147,7 @@ export default function AdminPage() {
       for (const file of files) {
         const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]+/g,"-");
         const path = crypto.randomUUID() + "-" + safeName;
-        const {error:uploadError} = await supabase.storage.from("product-images").upload(path,file);
+        const {error:uploadError} = await supabase.storage.from("product-images").upload(path,file,{contentType:getImageMimeType(file) || undefined});
         if (uploadError) throw uploadError;
         imageUrls.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
       }
@@ -177,7 +187,7 @@ export default function AdminPage() {
           <div className="admin-form-row"><label>Size<input value={form.size} onChange={e=>setForm({...form,size:e.target.value})} placeholder="e.g. 10 / M"/></label><label>Brand<input value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}/></label></div><label>Shipping weight (grams)<input type="number" min="1" max="20000" step="1" required value={form.weight_grams} onChange={e=>setForm({...form,weight_grams:e.target.value})}/><small>Enter the approximate weight of this item. A 150g packaging allowance is added to each parcel.</small></label>
           <div className="admin-form-row"><label>Condition<select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})}>{conditions.map(x=><option key={x}>{x}</option>)}</select></label><label>Stock status<select value={form.stock_status} onChange={e=>setForm({...form,stock_status:e.target.value as Product["stock_status"]})}><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option></select></label></div>
           <label>Description<textarea rows={4} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
-          <label>Product photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const selected=Array.from(e.target.files || []);if(selected.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>10*1024*1024)){setMessage("Use JPG, PNG or WebP images, up to 10 MB each.");e.target.value="";return;}setFiles(selected);}}/><small>JPG, PNG or WebP · up to 10 MB each. Select multiple photos.</small></label>
+          <label>Product photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const selected=Array.from(e.target.files || []);if(selected.some(f=>!getImageMimeType(f)||f.size>10*1024*1024)){setMessage("Use JPG, PNG or WebP images, up to 10 MB each.");e.target.value="";return;}setFiles(selected);}}/><small>JPG, PNG or WebP · up to 10 MB each. Select multiple photos.</small></label>
           {existingImages.length>0 && <div className="admin-thumbs">{existingImages.map((url,i)=><div key={url}><img src={url} alt={"Product photo "+(i+1)}/><button type="button" onClick={()=>setExistingImages(v=>v.filter(x=>x!==url))}>Remove</button></div>)}</div>}
           {files.length>0 && <p className="admin-hint">{files.length} new photo(s) selected.</p>}
           <label className="admin-check"><input type="checkbox" checked={form.is_published} onChange={e=>setForm({...form,is_published:e.target.checked})}/> Publish this product on the public shop</label>
