@@ -240,7 +240,7 @@ export default function ShoppingBagPage() {
               <h2>Order summary</h2>
               <div className="bag-page-summary-row"><span>Subtotal</span><strong>${subtotal.toFixed(2)} NZD</strong></div>
               <div className="bag-page-summary-row"><span>Parcel weight</span><span>{parcelWeight.toLocaleString("en-NZ")}g</span></div><div className="bag-page-summary-row"><span>Shipping</span><strong>{form.fulfilment_method === "pickup" ? "Free · collection" : baseShipping === null ? "Please contact us" : shippingCost === 0 ? "FREE" : `${shippingCost.toFixed(2)} NZD`}</strong></div><div className="bag-page-summary-row"><span>Estimated total</span><strong>${orderTotal.toFixed(2)} NZD</strong></div>
-              <p className="bag-page-summary-note">Shipping is estimated from item weights plus a 150g packaging allowance. Free standard shipping applies to orders of $100 NZD or more. Rural delivery adds a $6.00 surcharge. Parcels over 5kg require a manual quote. Payment is not taken at this stage.</p>
+              <p className="bag-page-summary-note">Shipping is estimated from item weights plus a 150g packaging allowance. Free standard shipping applies to orders of $100 NZD or more. Rural delivery adds a $6.00 surcharge. Parcels over 5kg require a manual quote. Payment is completed securely through Stripe at checkout.</p>
               {!checkoutOpen ? (
                 <button type="button" className="button dark-button" disabled={bagProducts.length === 0} onClick={() => { setCheckoutError(""); setCheckoutOpen(true); }}>Continue to checkout ↗</button>
               ) : (
@@ -266,7 +266,7 @@ export default function ShoppingBagPage() {
                   )}
                   <label>ORDER NOTE <span>(OPTIONAL)</span><textarea rows={3} maxLength={1000} value={form.customer_note} onChange={(event) => setForm({ ...form, customer_note: event.target.value })} /></label>
                   {checkoutError && <p className="bag-page-error" role="alert">{checkoutError}</p>}
-                  <button type="submit" className="button dark-button" disabled={checkoutBusy || (form.fulfilment_method === "shipping" && baseShipping === null)}>{checkoutBusy ? "Submitting…" : "Submit order request ↗"}</button>
+                  <button type="submit" className="button dark-button" disabled={checkoutBusy || (form.fulfilment_method === "shipping" && baseShipping === null)}>{checkoutBusy ? "Connecting to Stripe…" : "Pay securely with Stripe ↗"}</button>
                   <button type="button" className="text-button" onClick={() => setCheckoutOpen(false)}>Back to order summary</button>
                 </form>
               )}
