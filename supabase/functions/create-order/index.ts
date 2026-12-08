@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
     params.set("cancel_url", `${siteUrl}/bag/?checkout=cancelled&order=${encodeURIComponent(order.order_number)}`);
     params.set("customer_email", String(body.customer_email).trim());
     params.set("client_reference_id", order.id);
-    params.set("expires_at", String(Math.floor(Date.now() / 1000) + 30 * 60));
+    params.set("expires_at", String(Math.floor(Date.now() / 1000) + 60 * 60));
     params.set("metadata[order_id]", order.id);
     params.set("metadata[order_number]", order.order_number);
     params.set("payment_intent_data[metadata][order_id]", order.id);
