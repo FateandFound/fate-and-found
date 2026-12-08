@@ -169,13 +169,11 @@ export default function ShoppingBagPage() {
         throw new Error(detail);
       }
 
-      const number = data?.order?.order_number;
-      if (!number) throw new Error("The order service did not return an order number. Please contact us before trying again.");
-      setOrderNumber(number);
-      const orderedIds = bagProducts.map((product) => product.id);
-      setProducts((current) => current.map((product) => orderedIds.includes(product.id) ? { ...product, status: "reserved" } : product));
-      setBag([]);
-      setCheckoutOpen(false);
+      if (!data?.order?.order_number || typeof data?.checkout_url !== "string" || !data.checkout_url.startsWith("https://checkout.stripe.com/")) {
+        throw new Error("Stripe did not return a valid secure checkout link. Please try again or contact us.");
+      }
+      window.location.assign(data.checkout_url);
+      return;
     } catch (error) {
       setCheckoutError(error instanceof Error ? error.message : "We could not submit your order. Please try again.");
     } finally {
