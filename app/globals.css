@@ -1374,3 +1374,24 @@
 .product-zoom-backdrop{position:fixed;inset:0;z-index:1200;background:rgba(20,16,18,.94);display:flex;align-items:center;justify-content:center;padding:5vh 5vw;cursor:zoom-out}
 .product-zoom-backdrop img{max-width:90vw;max-height:90vh;width:auto;height:auto;object-fit:contain;cursor:default}
 .product-zoom-close{position:absolute;top:18px;right:24px;border:0;background:transparent;color:#fff;font-size:38px;cursor:pointer}
+
+
+/* Admin overview: business summaries, recent orders and inventory attention. */
+.admin-dashboard-wide .admin-stat-grid-finance{grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:24px}
+.admin-overview-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:4px 0 28px}
+.admin-overview-panel{min-width:0;padding:22px;background:#fff;border:1px solid #eee9e4;border-radius:13px;box-shadow:0 3px 12px rgba(48,39,37,.025)}
+.admin-overview-panel .admin-section-heading{margin-bottom:15px}
+.admin-overview-panel .admin-section-heading .eyebrow{margin-bottom:7px}
+.admin-overview-panel .admin-section-heading h2{font:400 23px 'Playfair Display',serif;margin:0}
+.admin-overview-list{display:grid}
+.admin-overview-list>a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #f0eae7}
+.admin-overview-list>a>span{display:grid;gap:5px;min-width:0}
+.admin-overview-list strong{font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.admin-overview-list small{font-size:9px;color:#8b807b;line-height:1.4}
+.admin-overview-order-value{text-align:right;flex:0 0 auto}
+.admin-overview-status{font-size:9px;text-transform:capitalize;color:#8b6570;background:#f7eeeb;border-radius:20px;padding:6px 9px;flex:0 0 auto}
+.admin-overview-empty{font-size:11px;color:#817572;padding:12px 0 18px}
+.admin-overview-link{display:inline-block;margin-top:14px;font-size:10px;color:#946c76}
+@media(max-width:1050px){.admin-dashboard-wide .admin-stat-grid-finance{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.admin-overview-panels{grid-template-columns:1fr;gap:10px}.admin-overview-panel{padding:17px;border-radius:11px}.admin-dashboard-wide .admin-stat-grid-finance{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.admin-dashboard-wide .admin-stat-grid-finance{grid-template-columns:1fr}}
