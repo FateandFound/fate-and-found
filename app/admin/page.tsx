@@ -14,23 +14,6 @@ const primaryLinks=[
  {label:"Team & Administration",href:"/fate-and-found/admin/team-hub/",icon:"♙"},
  {label:"Enquiries & Support",href:"/fate-and-found/admin/support-hub/",icon:"✉"}
 ];
-const operationsLinks=[
- {label:"Sellers & swaps",href:"/fate-and-found/admin/sellers-swaps/",note:"Seller accounts, swaps and tokens"},
- {label:"Clothing intake",href:"/fate-and-found/admin/intake/",note:"Incoming stock and preparation"},
- {label:"Returns & refunds",href:"/fate-and-found/admin/returns/",note:"Customer care and order adjustments"},
- {label:"Reviews",href:"/fate-and-found/admin/reviews/",note:"Customer feedback"},
- {label:"Shopping guides",href:"/fate-and-found/admin/guides/",note:"Size and condition guides"}
-];
-const moreLinks=[
- {label:"Sales analytics",href:"/fate-and-found/admin/analytics/",note:"Sales, revenue and performance reports"},
- {label:"Customer newsletter",href:"/fate-and-found/admin/newsletter/",note:"Subscribers and new-arrival emails"},
- {label:"Notifications",href:"/fate-and-found/admin/notifications/",note:"Alerts and daily updates"},
- {label:"Style Archive",href:"/fate-and-found/admin/style-archive/",note:"Campaigns and editorial"},
- {label:"Homepage & theme",href:"/fate-and-found/admin/experience/",note:"Website appearance and music"},
- {label:"Team & Access",href:"/fate-and-found/admin/team/",note:"Manage owners and employee logins"},
- {label:"EmailJS",href:"https://dashboard.emailjs.com/admin",note:"Manage enquiry email templates",external:true}
-];
-
 export default function AdminDashboard(){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[signedIn,setSignedIn]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[showPassword,setShowPassword]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
 
@@ -60,10 +43,10 @@ export default function AdminDashboard(){
    <div className="admin-sidebar-bottom"><a href="/fate-and-found/admin/login-history/"><span className="admin-sidebar-icon">◷</span><span className="admin-sidebar-label">Login history</span></a><a href="/fate-and-found/" title={sidebarCollapsed?"View storefront":undefined}><span className="admin-sidebar-icon">↗</span><span className="admin-sidebar-label">View storefront</span></a><button type="button" onClick={toggleSidebar}><span className="admin-sidebar-icon">{sidebarCollapsed?"»":"«"}</span><span className="admin-sidebar-label">Collapse sidebar</span></button></div>
   </aside>
   <section className="admin-dashboard-main">
-   <header className="admin-dashboard-top"><div><span className="admin-top-kicker">FATE &amp; FOUND</span><span className="admin-top-divider">/</span><span>OVERVIEW</span></div><button className="text-button" onClick={signOut}>Sign out</button></header>
+   <header className="admin-dashboard-top"><div><span className="admin-top-kicker">FATE &amp; FOUND</span><span className="admin-top-divider">/</span><span>QUICK ACCESS</span></div><button className="text-button" onClick={signOut}>Sign out</button></header>
    <div className="admin-dashboard-content">
     <section className="admin-active-now"><div className="admin-active-heading"><p className="eyebrow">TEAM PRESENCE</p><h2>Active now</h2></div><div className="admin-active-people">{activePeople.length?activePeople.map(person=><article key={person.user_id}><span className="admin-avatar"><span className={`admin-avatar-mask admin-avatar-${person.avatar_shape}`}>{person.avatar_url?<img src={person.avatar_url} alt={`${person.display_name} profile`}/>:person.display_name.split(/\s+/).map((v:string)=>v[0]).slice(0,2).join("").toUpperCase()}</span><i aria-label="Online"/></span><strong>{person.display_name}</strong></article>):<p>No team members are currently active.</p>}</div></section>
-    <section className="admin-welcome"><div><p className="eyebrow">YOUR STORE AT A GLANCE</p><h1>{greeting}.<br/><em>Here’s your overview.</em></h1><p>Everything you need to run Fate &amp; Found, organised in one workspace.</p></div><div className="admin-welcome-mark">F&amp;F</div></section>
+    <section className="admin-welcome"><div><p className="eyebrow">QUICK ACCESS WORKSPACE</p><h1>{greeting}.<br/><em>Here’s your overview.</em></h1><p>Choose a business area to access the tools you need.</p></div><div className="admin-welcome-mark">F&amp;F</div></section>
     {message&&<p className="admin-message" role="status">{message}</p>}
     <section className="admin-dashboard-shortcuts">
      <div className="admin-section-heading"><p className="eyebrow">QUICK ACCESS</p><h2>Choose where you want to work</h2></div>
