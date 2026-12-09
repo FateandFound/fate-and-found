@@ -45,6 +45,7 @@ export default function PersistenceAuditPage() {
         .select("id, run_id, label")
         .single();
       if (insertError) throw insertError;
+      if (!inserted?.id) throw new Error("The database did not return the new test row.");
       rowId = inserted.id;
       add("Database create", "passed", "Created an isolated test row.");
 
@@ -55,7 +56,7 @@ export default function PersistenceAuditPage() {
         .eq("run_id", runId)
         .single();
       if (selectError) throw selectError;
-      if (selected.label !== "created") throw new Error("The saved test row did not contain the expected value.");
+      if (!selected || selected.label !== "created") throw new Error("The saved test row did not contain the expected value.");
       add("Database read", "passed", "Read back the exact test row.");
 
       const { data: updated, error: updateError } = await supabase
@@ -66,7 +67,7 @@ export default function PersistenceAuditPage() {
         .select("id, label")
         .single();
       if (updateError) throw updateError;
-      if (updated.label !== "updated") throw new Error("The database update did not persist the expected value.");
+      if (!updated || updated.label !== "updated") throw new Error("The database update did not persist the expected value.");
       add("Database update", "passed", "Updated the isolated test row and verified the new value.");
 
       const contentBefore = "Fate & Found persistence audit test";
@@ -86,7 +87,6 @@ export default function PersistenceAuditPage() {
         .from("admin-audit-tests")
         .update(filePath, new Blob([contentAfter], { type: "text/plain" }), {
           contentType: "text/plain",
-          upsert: true,
         });
       if (storageUpdateError) throw storageUpdateError;
       add("Storage update", "passed", "Replaced the temporary file using the storage update operation.");
