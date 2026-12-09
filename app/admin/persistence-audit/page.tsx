@@ -60,6 +60,7 @@ export default function PersistenceAuditPage() {
         ["Finance Documents", await supabase.from("finance_documents").select("*").limit(1)],
         ["Stripe Payout Records", await supabase.from("finance_stripe_payouts").select("*").limit(1)],
         ["Finance Settings", await supabase.from("finance_settings").select("*").limit(1)],
+        ["Finance Refund Adjustments", await supabase.from("finance_refund_adjustments").select("*").limit(1)],
         ["Team Members", await supabase.from("team_members").select("*").limit(1)],
         ["Team Activity Log", await supabase.from("team_activity_log").select("*").limit(1)],
         ["Team Tasks", await supabase.from("team_tasks").select("*").limit(1)],
