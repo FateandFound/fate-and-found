@@ -38,6 +38,42 @@ export default function PersistenceAuditPage() {
       if (isAdmin !== true) throw new Error("The signed-in account does not pass the Fate & Found admin permission check.");
       add("Admin permission check", "passed", "The is_fate_found_admin() check returned true.");
 
+      add("Dashboard section checks", "info", "Checking read access to the live tables used by dashboard sections. These checks do not change business records.");
+      const sectionChecks: Array<[string, { error: { message: string } | null }]> = [
+        ["Products & Inventory", await supabase.from("products").select("*").limit(1)],
+        ["Online Orders", await supabase.from("orders").select("*").limit(1)],
+        ["Order Items", await supabase.from("order_items").select("*").limit(1)],
+        ["Clothing Intake", await supabase.from("clothing_intake").select("*").limit(1)],
+        ["Sellers & Swaps", await supabase.from("seller_swap_records").select("*").limit(1)],
+        ["Shipping Settings", await supabase.from("shipping_settings").select("*").limit(1)],
+        ["Customer Enquiries", await supabase.from("customer_enquiries").select("*").limit(1)],
+        ["Returns & Refunds", await supabase.from("return_requests").select("*").limit(1)],
+        ["Product Reviews", await supabase.from("product_reviews").select("*").limit(1)],
+        ["Style Archive Models", await supabase.from("style_models").select("*").limit(1)],
+        ["Style Archive Looks", await supabase.from("style_looks").select("*").limit(1)],
+        ["Shopping Guides", await supabase.from("shop_guides").select("*").limit(1)],
+        ["Newsletter Subscribers", await supabase.from("newsletter_subscribers").select("*").limit(1)],
+        ["Newsletter Campaigns", await supabase.from("newsletter_campaigns").select("*").limit(1)],
+        ["Admin Notifications", await supabase.from("admin_notifications").select("*").limit(1)],
+        ["Finance Expenses", await supabase.from("finance_expenses").select("*").limit(1)],
+        ["Team Members", await supabase.from("team_members").select("*").limit(1)],
+        ["Team Activity Log", await supabase.from("team_activity_log").select("*").limit(1)],
+        ["Team Tasks", await supabase.from("team_tasks").select("*").limit(1)],
+        ["Team Conversations", await supabase.from("team_conversations").select("*").limit(1)],
+        ["Team Conversation Members", await supabase.from("team_conversation_members").select("*").limit(1)],
+        ["Team Messages", await supabase.from("team_messages").select("*").limit(1)],
+        ["Team Message Attachments", await supabase.from("team_message_attachments").select("*").limit(1)],
+        ["Team Location Preferences", await supabase.from("team_location_preferences").select("*").limit(1)],
+        ["Team Profiles", await supabase.from("team_member_profiles").select("*").limit(1)],
+        ["Homepage & Theme Settings", await supabase.from("site_experience_settings").select("*").limit(1)],
+        ["Homepage Videos", await supabase.from("homepage_videos").select("*").limit(1)],
+        ["Admin Login History", await supabase.from("admin_login_history").select("*").limit(1)],
+      ];
+      for (const [section, result] of sectionChecks) {
+        if (result.error) add(section + " read access", "failed", result.error.message);
+        else add(section + " read access", "passed", "The dashboard can query this section's Supabase table.");
+      }
+
       runId = crypto.randomUUID();
       const { data: inserted, error: insertError } = await supabase
         .from("admin_persistence_audit_tests")
@@ -162,13 +198,13 @@ export default function PersistenceAuditPage() {
       <div className="admin-page-intro">
         <p className="eyebrow">ADMINISTRATION / SYSTEM HEALTH</p>
         <h1>Storage &amp; <em>persistence audit.</em></h1>
-        <p>Run a controlled test of the Supabase admin session, database permissions and private file storage.</p>
+        <p>Run controlled database and private-storage tests, plus read-only connection checks for the live dashboard tables.</p>
       </div>
       <section className="admin-editor">
         <div className="admin-heading">
           <div><p className="eyebrow">SAFE TEST MODE</p><h2>Isolated test records only</h2></div>
         </div>
-        <p className="admin-hint">The audit uses a dedicated test table and private storage bucket. It does not create, edit or delete products, customers, orders, seller records or financial records. Temporary test data is removed at the end of the run.</p>
+        <p className="admin-hint">The audit checks read access to the live dashboard tables, then uses a dedicated test table and private storage bucket for create, read, update and delete tests. It does not change products, customers, orders, seller records or financial records. Temporary test data is removed at the end of the run. A passing table read check confirms connection and read permission only; it does not prove that the section save form works.</p>
         <button className="button dark-button" type="button" onClick={() => void runAudit()} disabled={running}>
           {running ? "Running audit…" : "Run complete persistence audit"}
         </button>
