@@ -20,8 +20,8 @@ const sectors:Record<string,Sector>={
  "in-store-management":{title:"In-store Management",eyebrow:"PHYSICAL STORE",description:"Tools for the physical side of the business, including stock preparation and in-person operations.",tools:[
   {label:"Clothing Intake",description:"Record incoming clothing and prepare pieces for sale.",href:"/fate-and-found/admin/intake/"},
   {label:"Product & Stock Records",description:"View and update the central clothing inventory.",href:"/fate-and-found/admin/products/"},
-  {label:"In-store Orders",description:"Access order records used to manage customer purchases.",href:"/fate-and-found/admin/orders/"},
-  {label:"Returns & Refunds",description:"Manage customer returns and order adjustments.",href:"/fate-and-found/admin/returns/"},
+  {label:"Customer Returns",description:"Manage returns and customer order adjustments.",href:"/fate-and-found/admin/returns/"},
+  
   {label:"Sellers & Swap Stock",description:"Manage seller accounts and clothing submitted for swaps.",href:"/fate-and-found/admin/sellers-swaps/"},
   {label:"Customers",description:"Access customer details and purchase records.",href:"/fate-and-found/admin/customers/"}
  ]},
@@ -40,7 +40,7 @@ const sectors:Record<string,Sector>={
  "sellers-swaps-hub":{title:"Sellers & Swaps",eyebrow:"SELLER PROGRAMME",description:"Manage seller relationships, swap activity and the clothing exchange programme.",tools:[
   {label:"Seller & Swap Management",description:"Review seller accounts and manage swap requests.",href:"/fate-and-found/admin/sellers-swaps/"},
   {label:"Clothing Intake",description:"Record clothing received from sellers.",href:"/fate-and-found/admin/intake/"},
-  {label:"Swap Tokens",description:"Access the seller and swap management area for token activity.",href:"/fate-and-found/admin/sellers-swaps/"}
+  {label:"Swap Token System",description:"Token claiming and balance management still need to be implemented; use this area for current seller and swap records.",href:"/fate-and-found/admin/sellers-swaps/",tag:"In progress"}
  ]},
  "marketing-hub":{title:"Marketing",eyebrow:"CUSTOMER ENGAGEMENT",description:"Manage customer communications, newsletters and promotional content.",tools:[
   {label:"Customer Newsletter",description:"Manage subscribers and new-arrival email campaigns.",href:"/fate-and-found/admin/newsletter/"},
