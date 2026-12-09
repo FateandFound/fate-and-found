@@ -25,7 +25,8 @@ export default function FinanceAdmin(){
  const [expenseDraft,setExpenseDraft]=useState(emptyExpense()),[expenseFile,setExpenseFile]=useState<File|null>(null),[editingExpense,setEditingExpense]=useState<string|null>(null);
  const [incomeDraft,setIncomeDraft]=useState(emptyIncome()),[editingIncome,setEditingIncome]=useState<string|null>(null);
  const [docDraft,setDocDraft]=useState({document_date:today(),document_type:"supplier_invoice",title:"",supplier:"",reference:"",amount:"",gst_amount:"",notes:""}),[docFile,setDocFile]=useState<File|null>(null);
- const emptyPayout=()=>({payout_date:today(),stripe_payout_id:"",gross_amount:"",fees_amount:"",net_amount:"",bank_reference:"",notes:""});\n const [payoutDraft,setPayoutDraft]=useState(emptyPayout),[editingPayout,setEditingPayout]=useState<string|null>(null);
+ const emptyPayout=()=>({payout_date:today(),stripe_payout_id:"",gross_amount:"",fees_amount:"",net_amount:"",bank_reference:"",notes:""});
+ const [payoutDraft,setPayoutDraft]=useState(emptyPayout),[editingPayout,setEditingPayout]=useState<string|null>(null);
  const [settings,setSettings]=useState<Settings>({gst_registered:null,gst_number:"",financial_year_start_month:4,tax_reserve_percent:""});
  const [period,setPeriod]=useState("month"),[showAllExpenses,setShowAllExpenses]=useState(false);
  const load=useCallback(async()=>{
