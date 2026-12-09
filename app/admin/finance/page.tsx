@@ -75,6 +75,7 @@ export default function FinanceAdmin(){
  return <main className="admin-page admin-orders-page">
   <div className="admin-top"><a href="/fate-and-found/admin/">← Dashboard</a><span>FATE &amp; FOUND · FINANCE &amp; TAX</span><button className="text-button" onClick={()=>void load()}>Refresh ↻</button></div>
   <div className="admin-page-intro"><p className="eyebrow">PRIVATE BUSINESS RECORDS</p><h1>Finance <em>&amp; tax.</em></h1><p>Record income and costs, store supporting documents, reconcile Stripe payouts and prepare organised records for your accountant.</p></div>
+  <section className="admin-editor"><div className="admin-heading"><div><p className="eyebrow">FINANCIAL CONTROL</p><h2>Imports &amp; accountant reports</h2></div><a className="button outline-button" href="/fate-and-found/admin/finance/reconciliation/">Open reconciliation &amp; reports ↗</a></div><p className="admin-hint">Import Stripe payout and refund records from CSV templates, then export a date-bounded bookkeeping report.</p></section>
   {message&&<p className="admin-message" role="status">{message}</p>}
   <nav className="finance-tabs" aria-label="Finance sections">{tabs.map(([id,name])=><button key={id} type="button" className={tab===id?"active":""} onClick={()=>setTab(id)}>{name}</button>)}</nav>
   {tab==="overview"&&<>
