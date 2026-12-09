@@ -70,7 +70,7 @@ const nav=[["Quick Access","/fate-and-found/admin/","⌂"],["Website Management"
 export default function SectorLanding({sector}:{sector:string}){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[message,setMessage]=useState("");
  const data=sectors[sector];
- useEffect(()=>{let live=true;(async()=>{if(!supabase){setMessage("The admin connection is unavailable.");setReady(true);return;}const {data:session}=await supabase.auth.getSession();if(session.session){const {data:ok,error}=await supabase.rpc("is_fate_found_admin");if(error)setMessage(error.message);if(ok===true)setAllowed(true);}setReady(true);})();return()=>{live=false;};},[]);
+ useEffect(()=>{(async()=>{if(!supabase){setMessage("The admin connection is unavailable.");setReady(true);return;}const {data:session}=await supabase.auth.getSession();if(session.session){const {data:ok,error}=await supabase.rpc("is_fate_found_admin");if(error)setMessage(error.message);if(ok===true)setAllowed(true);}setReady(true);})();},[]);
  if(!data)return <main className="admin-sector-page"><p>Section not found.</p><a href="/fate-and-found/admin/">Return to Quick Access</a></main>;
  if(!ready)return <main className="admin-sector-page"><p>Loading section…</p></main>;
  if(!allowed)return <main className="admin-sector-page"><section className="admin-sector-login"><h1>{data.title}</h1><p>{message||"Sign in through the main admin dashboard first."}</p><a className="button dark-button" href="/fate-and-found/admin/">Go to admin dashboard</a></section></main>;
