@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {Fragment,useEffect,useState} from "react";
 import {supabase,supabaseConfigError} from "@/lib/supabase";
 
 const primaryLinks=[
@@ -37,7 +37,7 @@ export default function AdminDashboard(){
    <details className="admin-sidebar-account"><summary className="admin-sidebar-brand"><span className="admin-sidebar-monogram">F&amp;F</span><span className="admin-sidebar-brand-copy"><strong>Fate &amp; Found</strong><small>PRIVATE ADMINISTRATION</small></span><span className="admin-sidebar-chevron">⌄</span></summary><nav aria-label="Private administration account"><a href="/fate-and-found/admin/account/">My account &amp; profile</a><a href="/fate-and-found/admin/account/#password">Password &amp; security</a></nav></details>
    <div className="admin-sidebar-caption">WORKSPACE</div>
    <nav className="admin-sidebar-nav" aria-label="Main administration">
-    {primaryLinks.map(link=><a key={link.label} href={link.href} className={link.label==="Quick Access"?"is-current":""} title={sidebarCollapsed?link.label:undefined}><span className="admin-sidebar-icon" aria-hidden="true">{link.icon}</span><span className="admin-sidebar-label">{link.label}</span></a>)}
+    {primaryLinks.map(link=><Fragment key={link.label}>{link.label==="Team & Administration"&&<div className="admin-sidebar-divider" aria-hidden="true"/>}<a href={link.href} className={link.label==="Quick Access"?"is-current":""} title={sidebarCollapsed?link.label:undefined}><span className="admin-sidebar-icon" aria-hidden="true">{link.icon}</span><span className="admin-sidebar-label">{link.label}</span></a></Fragment>)}
    </nav>
    <div className="admin-sidebar-divider"/>
    <div className="admin-sidebar-bottom"><a href="/fate-and-found/admin/login-history/"><span className="admin-sidebar-icon">◷</span><span className="admin-sidebar-label">Login history</span></a><a href="/fate-and-found/" title={sidebarCollapsed?"View storefront":undefined}><span className="admin-sidebar-icon">↗</span><span className="admin-sidebar-label">View storefront</span></a><button type="button" onClick={toggleSidebar}><span className="admin-sidebar-icon">{sidebarCollapsed?"»":"«"}</span><span className="admin-sidebar-label">Collapse sidebar</span></button></div>
