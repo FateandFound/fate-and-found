@@ -19,6 +19,7 @@ const operationsLinks=[
 ];
 const moreLinks=[
  {label:"Sales analytics",href:"/fate-and-found/admin/analytics/",note:"Performance and reporting"},
+ {label:"Business finance",href:"/fate-and-found/admin/finance/",note:"Income, expenses and receipt records"},
  {label:"Clothing intake",href:"/fate-and-found/admin/intake/",note:"Incoming stock and preparation"},
  {label:"Returns & refunds",href:"/fate-and-found/admin/returns/",note:"Customer care"},
  {label:"Style Archive",href:"/fate-and-found/admin/style-archive/",note:"Campaigns and editorial"},
