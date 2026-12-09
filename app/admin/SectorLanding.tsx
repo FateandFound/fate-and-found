@@ -57,6 +57,7 @@ const sectors:Record<string,Sector>={
   {label:"Team & Access",description:"Manage team members, roles and admin access.",href:"/fate-and-found/admin/team/"},
   {label:"My Account & Profile",description:"Manage your admin account and profile.",href:"/fate-and-found/admin/account/"},
   {label:"Login History",description:"Review admin login activity.",href:"/fate-and-found/admin/login-history/"},
+  {label:"Storage & Persistence Audit",description:"Run safe database and private storage read/write/update/delete checks.",href:"/fate-and-found/admin/persistence-audit/"},
   {label:"Notifications",description:"Review admin alerts and updates.",href:"/fate-and-found/admin/notifications/"},
   {label:"Khatter Messages",description:"Open internal team messages.",href:"/fate-and-found/admin/team/?tab=messages"}
  ]},
