@@ -9,6 +9,7 @@ create table if not exists public.finance_refund_adjustments (
   amount numeric(12,2) not null check (amount > 0),
   currency text not null default 'NZD' check (currency = 'NZD'),
   reason text,
+  status text not null default 'succeeded' check (status in ('pending','requires_action','succeeded','failed','canceled')),
   source text not null default 'stripe_csv' check (source in ('stripe_csv','manual_import','stripe_webhook')),
   notes text,
   created_by uuid references auth.users(id) on delete set null,
