@@ -62,15 +62,60 @@ Deno.serve(async (req) => {
       "checkout.session.async_payment_succeeded",
       "checkout.session.async_payment_failed",
       "checkout.session.expired",
+      "refund.created",
+      "refund.updated",
     ]);
     if (!supportedEvents.has(event.type)) return json({ received: true });
-
-    const orderId = session.metadata?.order_id;
-    if (!orderId) return json({ received: true });
 
     const client = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    // Refund events are matched to the original order through the verified PaymentIntent.
+    // The Stripe refund ID is unique, so webhook retries update one record instead of duplicating it.
+    if (event.type === "refund.created" || event.type === "refund.updated") {
+      const refund = session;
+      const paymentIntent = typeof refund.payment_intent === "string"
+        ? refund.payment_intent
+        : refund.payment_intent?.id || null;
+      if (!paymentIntent || String(refund.currency || "").toLowerCase() !== "nzd") {
+        return json({ received: true });
+      }
+      const { data: refundOrder, error: refundOrderError } = await client
+        .from("orders")
+        .select("id,order_number")
+        .eq("stripe_payment_intent_id", paymentIntent)
+        .maybeSingle();
+      if (refundOrderError) throw refundOrderError;
+      if (!refundOrder) return json({ received: true });
+
+      const allowedRefundStatuses = new Set(["pending", "requires_action", "succeeded", "failed", "canceled"]);
+      const refundStatus = allowedRefundStatuses.has(refund.status) ? refund.status : "pending";
+      const refundAmount = Number(refund.amount) / 100;
+      const refundTimestamp = Number(refund.created);
+      if (!refund.id || !Number.isFinite(refundAmount) || refundAmount <= 0 || !Number.isFinite(refundTimestamp)) {
+        throw new Error("Stripe refund event contains invalid refund details.");
+      }
+      const { error: refundSaveError } = await client
+        .from("finance_refund_adjustments")
+        .upsert({
+          stripe_refund_id: refund.id,
+          refund_date: new Date(refundTimestamp * 1000).toISOString().slice(0, 10),
+          order_id: refundOrder.id,
+          order_number: refundOrder.order_number,
+          amount: refundAmount,
+          currency: "NZD",
+          reason: refund.reason || null,
+          status: refundStatus,
+          source: "stripe_webhook",
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "stripe_refund_id" });
+      if (refundSaveError) throw refundSaveError;
+      return json({ received: true });
+    }
+
+    const orderId = session.metadata?.order_id;
+    if (!orderId) return json({ received: true });
 
     const { data: order, error: lookupError } = await client
       .from("orders")
