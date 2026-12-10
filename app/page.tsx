@@ -96,7 +96,6 @@ export default function Home() {
       if (Array.isArray(storedSaved)) setSaved(storedSaved.filter((id): id is string => typeof id === "string"));
       if (Array.isArray(storedViewed)) setRecentlyViewed(storedViewed.filter((id): id is string => typeof id === "string"));
     } catch { /* Ignore invalid local browser storage. */ }
-    finally { setBagLoaded(true); }
   }, []);
 
   useEffect(() => { localStorage.setItem("ff-saved", JSON.stringify(saved)); }, [saved]);
