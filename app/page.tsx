@@ -142,7 +142,12 @@ export default function Home() {
     flash(bag.includes(id) ? "This one-off piece is already in your bag." : "Added to your bag.");
   };
   const removeFromBag = (id: string) => setBag(current => current.filter(item => item !== id));
-  const bagProducts = bag.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
+  const bagProducts = bag.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && product.status === "available");
+
+  useEffect(() => {
+    if (!bagLoaded || productsLoading) return;
+    setBag(current => current.filter(id => products.some(product => product.id === id && product.status === "available")));
+  }, [bagLoaded, productsLoading, products]);
   const bagTotal = bagProducts.reduce((total, product) => total + product.price, 0);
 
   async function submitCheckout(event: FormEvent<HTMLFormElement>) {
