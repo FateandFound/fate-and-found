@@ -2,18 +2,24 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
 import {supabase} from "@/lib/supabase";
+import KhatterCalls from "./team/KhatterCalls";
 
 type Chat={id:string;title:string;is_group:boolean};
 type Msg={id:string;sender_id:string;body:string;created_at:string};
 type ReadReceipt={message_id:string;user_id:string;read_at:string};
 type Reaction={id:string;message_id:string;user_id:string;reaction:string};
 type Position={x:number;y:number};
+type TeamPerson={auth_user_id:string|null;email:string;display_name:string;is_active:boolean};
 
 export default function KhatterBubble(){
  const pathname=usePathname();
  const hidden=pathname==="/admin/team"||pathname==="/admin/team/";
  const [uid,setUid]=useState("");
  const [chats,setChats]=useState<Chat[]>([]);
+ const [members,setMembers]=useState<TeamPerson[]>([]);
+ const [callTargets,setCallTargets]=useState<TeamPerson[]>([]);
+ const [callTarget,setCallTarget]=useState("");
+ const [callRequest,setCallRequest]=useState<{targetId:string;kind:"voice"|"video";nonce:number}|null>(null);
  const [selected,setSelected]=useState("");
  const [messages,setMessages]=useState<Msg[]>([]);
  const [reads,setReads]=useState<ReadReceipt[]>([]);
@@ -30,6 +36,9 @@ export default function KhatterBubble(){
 
  useEffect(()=>{try{const raw=localStorage.getItem("ff-khatter-bubble-position");if(raw)setPosition(JSON.parse(raw));else setPosition({x:Math.max(8,window.innerWidth-84),y:Math.max(8,window.innerHeight-84)});}catch{setPosition({x:Math.max(8,window.innerWidth-84),y:Math.max(8,window.innerHeight-84)});}},[]);
  useEffect(()=>{if(!supabase)return;let live=true;void supabase.auth.getSession().then(({data})=>{if(live)setUid(data.session?.user.id||"");});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUid(s?.user.id||""));return()=>{live=false;subscription.unsubscribe();};},[]);
+ useEffect(()=>{if(!supabase||!uid)return;let live=true;void supabase.from("team_members").select("auth_user_id,email,display_name,is_active").eq("is_active",true).not("auth_user_id","is",null).then(({data,error})=>{if(live&&!error)setMembers((data||[]) as TeamPerson[]);});return()=>{live=false;};},[uid]);
+ useEffect(()=>{const handler=(event:Event)=>{const detail=(event as CustomEvent<{targetId:string;kind:"voice"|"video"}>).detail;if(detail?.targetId&&detail?.kind)setCallRequest({targetId:detail.targetId,kind:detail.kind,nonce:Date.now()});};window.addEventListener("khatter:start-call",handler);return()=>window.removeEventListener("khatter:start-call",handler);},[]);
+ useEffect(()=>{if(!supabase||!selected||!uid){setCallTargets([]);setCallTarget("");return;}let live=true;void supabase.from("team_conversation_members").select("user_id").eq("conversation_id",selected).not("joined_at","is",null).then(({data,error})=>{if(!live||error)return;const ids=(data||[]).map(row=>row.user_id).filter(id=>id!==uid);const people=members.filter(m=>m.auth_user_id&&ids.includes(m.auth_user_id));setCallTargets(people);setCallTarget(people.length===1?people[0].auth_user_id||"":people[0]?.auth_user_id||"");});return()=>{live=false;};},[selected,uid,members]);
  const loadChats=useCallback(async()=>{
   if(!supabase||!uid)return;
   const memberships=await supabase.from("team_conversation_members").select("conversation_id").eq("user_id",uid).not("joined_at","is",null);
@@ -106,10 +115,11 @@ export default function KhatterBubble(){
    <header><div><strong>Khatter</strong><small>Team messages</small></div><button type="button" aria-label="Close Khatter" onClick={()=>setOpen(false)}>×</button></header>
    <div className="khatter-global-content">
     <aside>{chats.length===0?<p>No conversations yet.</p>:chats.map(c=><button type="button" className={selected===c.id?"active":""} key={c.id} onClick={()=>setSelected(c.id)}>{c.title||"Conversation"}</button>)}</aside>
-    <main>{selected?<><div className="khatter-global-messages">{messages.map(m=><article className={m.sender_id===uid?"mine":""} key={m.id}><p>{m.body}</p><small>{new Date(m.created_at).toLocaleTimeString("en-NZ",{hour:"2-digit",minute:"2-digit"})}</small><div className="khatter-global-message-actions"><button type="button" className={reactions.some(r=>r.message_id===m.id&&r.user_id===uid&&r.reaction==="like")?"is-active":""} onClick={()=>void toggleLike(m.id)} aria-label="Like message" title="Like message">♥ {reactions.filter(r=>r.message_id===m.id&&r.reaction==="like").length||""}</button>{m.sender_id===uid&&reads.some(r=>r.message_id===m.id&&r.user_id!==uid)&&<span>Seen</span>}</div></article>)}<div ref={panelEnd}/></div><form onSubmit={send}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Message..." aria-label="Message"/><button disabled={!draft.trim()}>Send</button></form></>:<p>Select a conversation to view messages.</p>}</main>
+    <main>{selected?<><div className="khatter-global-call-controls"><select aria-label="Call team member" value={callTarget} onChange={e=>setCallTarget(e.target.value)}><option value="">Choose a caller</option>{callTargets.map(person=><option key={person.auth_user_id} value={person.auth_user_id||""}>{person.display_name||person.email}</option>)}</select><button type="button" disabled={!callTarget} onClick={()=>setCallRequest({targetId:callTarget,kind:"voice",nonce:Date.now()})} aria-label="Start voice call">Voice call</button><button type="button" disabled={!callTarget} onClick={()=>setCallRequest({targetId:callTarget,kind:"video",nonce:Date.now()})} aria-label="Start video call">Video call</button></div><div className="khatter-global-messages">{messages.map(m=><article className={m.sender_id===uid?"mine":""} key={m.id}><p>{m.body}</p><small>{new Date(m.created_at).toLocaleTimeString("en-NZ",{hour:"2-digit",minute:"2-digit"})}</small><div className="khatter-global-message-actions"><button type="button" className={reactions.some(r=>r.message_id===m.id&&r.user_id===uid&&r.reaction==="like")?"is-active":""} onClick={()=>void toggleLike(m.id)} aria-label="Like message" title="Like message">♥ {reactions.filter(r=>r.message_id===m.id&&r.reaction==="like").length||""}</button>{m.sender_id===uid&&reads.some(r=>r.message_id===m.id&&r.user_id!==uid)&&<span>Seen</span>}</div></article>)}<div ref={panelEnd}/></div><form onSubmit={send}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Message..." aria-label="Message"/><button disabled={!draft.trim()}>Send</button></form></>:<p>Select a conversation to view messages.</p>}</main>
    </div>
    <footer><a href="/fate-and-found/admin/team/">Open full Khatter</a></footer>
   </section>}
   <button type="button" className="khatter-global-bubble" style={position?{}:{}} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onClick={()=>{if(!moved.current)setOpen(v=>!v);moved.current=false;}} aria-label="Open Khatter messages"><span>✉</span>{unread>0&&<b>{unread>99?"99+":unread}</b>}</button>
+  <KhatterCalls members={members} uid={uid} request={callRequest} compact />
  </div>;
 }
