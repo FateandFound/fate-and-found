@@ -1,6 +1,5 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {usePathname} from "next/navigation";
 import {supabase} from "@/lib/supabase";
 import KhatterCalls from "./team/KhatterCalls";
 
@@ -12,7 +11,6 @@ type Position={x:number;y:number};
 type TeamPerson={auth_user_id:string|null;email:string;display_name:string;is_active:boolean};
 
 export default function KhatterBubble(){
- const pathname=usePathname();
  const [uid,setUid]=useState("");
  const [chats,setChats]=useState<Chat[]>([]);
  const [members,setMembers]=useState<TeamPerson[]>([]);
