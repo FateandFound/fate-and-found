@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
           payment_status: "paid",
           payment_method: "stripe",
           stripe_payment_intent_id: paymentIntent,
-          order_status: "processing",
+          order_status: verifiedMode === "test" ? "cancelled" : "processing",
           updated_at: new Date().toISOString(),
         }).eq("id", orderId).eq("stripe_checkout_session_id", session.id);
         if (error) throw error;
