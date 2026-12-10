@@ -13,7 +13,6 @@ type TeamPerson={auth_user_id:string|null;email:string;display_name:string;is_ac
 
 export default function KhatterBubble(){
  const pathname=usePathname();
- const hidden=pathname==="/admin/team"||pathname==="/admin/team/";
  const [uid,setUid]=useState("");
  const [chats,setChats]=useState<Chat[]>([]);
  const [members,setMembers]=useState<TeamPerson[]>([]);
@@ -82,7 +81,7 @@ export default function KhatterBubble(){
  function moveDrag(e:React.PointerEvent<HTMLButtonElement>){if(!drag.current)return;const dx=e.clientX-drag.current.startX,dy=e.clientY-drag.current.startY;if(Math.abs(dx)+Math.abs(dy)>5)moved.current=true;const x=Math.max(8,Math.min(window.innerWidth-68,drag.current.originX+dx));const y=Math.max(8,Math.min(window.innerHeight-68,drag.current.originY+dy));setPosition({x,y});}
  function endDrag(){if(drag.current&&position)try{localStorage.setItem("ff-khatter-bubble-position",JSON.stringify(position));}catch{}drag.current=null;}
  async function send(e:React.FormEvent){e.preventDefault();if(!supabase||!selected||!uid||!draft.trim())return;const body=draft.trim();setDraft("");const r=await supabase.from("team_messages").insert({conversation_id:selected,sender_id:uid,body});if(r.error){setDraft(body);return;}await refreshMessages(selected);}
- if(hidden||!uid)return null;
+ if(!uid)return null;
  const bubbleStyle:React.CSSProperties=position?{position:"fixed",left:position.x,top:position.y,right:"auto",bottom:"auto"}:{};
  return <div className="khatter-global-widget" style={bubbleStyle}>
   
