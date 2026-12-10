@@ -113,6 +113,8 @@ export default function ShoppingBagPage() {
   }, [products, bag, bagCategories.size]);
 
   function addToBag(id: string) {
+    const product = products.find((item) => item.id === id);
+    if (!product || product.status !== "available") return;
     setBag((current) => current.includes(id) ? current : [...current, id]);
   }
 
