@@ -74,13 +74,14 @@ export default function ShoppingBagPage() {
     const client = supabase;
     if (!client) { setProductsLoaded(true); return; }
     let active = true;
-    client
-      .from("products")
-      .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
-      .eq("is_published", true)
-      .eq("stock_status", "available")
-      .order("created_at", { ascending: false })
-      .then(async ({ data }) => {
+    void (async () => {
+      try {
+        const { data } = await client
+          .from("products")
+          .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
+          .eq("is_published", true)
+          .eq("stock_status", "available")
+          .order("created_at", { ascending: false });
         if (!active) return;
         setProducts((data || []).map((item) => ({
           id: item.id,
@@ -96,9 +97,12 @@ export default function ShoppingBagPage() {
         })));
         const { data: settings } = await client.from("shipping_settings").select("free_shipping_threshold,rural_surcharge,weight_rates").eq("id", true).maybeSingle();
         if (active && settings) setShippingSettings({ free_shipping_threshold: Number(settings.free_shipping_threshold) || 100, rural_surcharge: Number(settings.rural_surcharge) || 6, weight_rates: Array.isArray(settings.weight_rates) ? settings.weight_rates : [] });
+      } catch {
+        // Keep the bag page usable and show an empty state if the catalogue cannot load.
+      } finally {
         if (active) setProductsLoaded(true);
-      })
-      .catch(() => { if (active) setProductsLoaded(true); });
+      }
+    })();
     return () => { active = false; };
   }, []);
 
