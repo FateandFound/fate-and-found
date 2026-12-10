@@ -1431,3 +1431,25 @@
 @media(max-width:1100px){.admin-sector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.admin-sector-page{display:block}.admin-sector-sidebar{position:relative;top:auto;height:auto;min-height:0;padding:13px 16px 10px;overflow:visible;border-right:0;border-bottom:1px solid #ebe6e1}.admin-sector-brand{padding:0 0 10px;border-bottom:0}.admin-sector-brand>span{width:35px;height:35px}.admin-sector-brand strong{font-size:16px}.admin-sector-sidebar-label,.admin-sector-back{display:none}.admin-sector-sidebar nav{display:flex;gap:5px;overflow-x:auto;padding:5px 0 8px;scrollbar-width:none}.admin-sector-sidebar nav::-webkit-scrollbar{display:none}.admin-sector-sidebar nav a{flex:0 0 auto;min-height:35px;padding:0 10px;white-space:nowrap;font-size:9px}.admin-sector-sidebar nav a>span{width:auto}.admin-sector-top{height:48px;padding:0 18px;font-size:8px}.admin-sector-content{padding:25px 18px 32px}.admin-sector-breadcrumb{margin-bottom:24px}.admin-sector-description{font-size:11px;margin-bottom:22px}.admin-sector-grid{grid-template-columns:1fr;gap:9px}.admin-sector-card{min-height:0;padding:16px;border-radius:11px}.admin-sector-content h1{font-size:36px}}
 @media(prefers-reduced-motion:reduce){.admin-sector-card{transition:none}}
+
+
+/* Khatter global popup calling and message reactions */
+.khatter-global-call-controls{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #eee8e4;flex-wrap:wrap}
+.khatter-global-call-controls select{flex:1 1 130px;min-width:0;padding:7px 8px;border:1px solid #e5ded9;border-radius:8px;background:#fff;font-size:11px}
+.khatter-global-call-controls button,.khatter-global-message-actions button{border:1px solid #e7dfda;border-radius:8px;background:#fff;padding:7px 9px;font-size:10px;cursor:pointer;color:#76565f}
+.khatter-global-call-controls button:disabled{opacity:.45;cursor:not-allowed}
+.khatter-global-message-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:3px}
+.khatter-global-message-actions button{padding:2px 7px;border:0;background:transparent;font-size:11px}
+.khatter-global-message-actions button.is-active{color:#b34e69;background:#f9edf0;border-radius:12px}
+.khatter-global-message-actions span{font-size:9px;color:#8b7770}
+.khatter-call-compact{position:fixed;z-index:10020;right:20px;bottom:92px;width:min(360px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;padding:12px;border:1px solid #ded5cf;border-radius:14px;background:#fff;box-shadow:0 16px 48px rgba(35,25,20,.2);font-size:12px}
+.khatter-call-compact:empty{display:none}
+.khatter-call-compact [role="alertdialog"]{padding:5px}
+.khatter-call-compact [role="alertdialog"] p,.khatter-call-compact [role="region"] p{margin:6px 0 12px;color:#756963}
+.khatter-call-compact [role="alertdialog"]>div,.khatter-call-compact [role="region"]>div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.khatter-call-compact [role="region"]>div:first-child{justify-content:space-between}
+.khatter-call-compact [role="region"]>div:first-child>div{min-width:0}
+.khatter-call-compact .khatter-call-compact-video{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin:10px 0}
+.khatter-call-compact video{width:100%;min-height:120px;max-height:210px;object-fit:cover;background:#242424;border-radius:9px}
+.khatter-call-compact .button,.khatter-call-compact .text-button{font-size:10px}
+@media(max-width:600px){.khatter-call-compact{right:10px;bottom:82px;width:calc(100vw - 20px)}}
