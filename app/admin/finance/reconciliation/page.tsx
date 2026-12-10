@@ -28,11 +28,11 @@ export default function FinanceReconciliation(){
  const load=useCallback(async()=>{
   if(!supabase)return;
   const [o,e,i,p,r,d,s]=await Promise.all([
-   supabase.from("orders").select("id,order_number,total,created_at,payment_status").in("payment_status",["paid","refunded"]).order("created_at",{ascending:false}).limit(5000),
+   supabase.from("orders").select("id,order_number,total,created_at,payment_status").in("payment_status",["paid","refunded"]).eq("stripe_payment_mode","live").order("created_at",{ascending:false}).limit(5000),
    supabase.from("finance_expenses").select("id,expense_date,supplier,category,description,amount,gst_amount").order("expense_date",{ascending:false}).limit(5000),
    supabase.from("finance_income").select("id,income_date,source,category,description,amount,gst_amount").order("income_date",{ascending:false}).limit(5000),
    supabase.from("finance_stripe_payouts").select("*").order("payout_date",{ascending:false}).limit(5000),
-   supabase.from("finance_refund_adjustments").select("*").order("refund_date",{ascending:false}).limit(5000),
+   supabase.from("finance_refund_adjustments").select("*").eq("stripe_payment_mode","live").order("refund_date",{ascending:false}).limit(5000),
    supabase.from("finance_documents").select("id,document_date,document_type,title,supplier,reference,amount,gst_amount").order("document_date",{ascending:false}).limit(5000),
    supabase.from("finance_settings").select("financial_year_start_month").eq("id",1).maybeSingle()
   ]);
@@ -73,7 +73,7 @@ export default function FinanceReconciliation(){
   if(!supabase)return;setBusy(true);setMessage("");
   try{const rows=parseCsv(await file.text());const headers=rows.shift()?.map(x=>x.trim().toLowerCase())||[];const required=["refund_id","refund_date","amount","order_number","reason","notes"];if(required.some(h=>!headers.includes(h)))throw new Error("Refund CSV headers do not match the Fate & Found template. Download the template first.");
    const orderMap=new Map(orders.map(x=>[x.order_number.toLowerCase(),x.id]));
-   const records=rows.map(row=>{const v=Object.fromEntries(headers.map((h,i)=>[h,row[i]||""]));if(!v.refund_id?.trim())throw new Error("Every refund needs a refund_id.");const orderNumber=v.order_number.trim();return {stripe_refund_id:v.refund_id.trim(),refund_date:validDate(v.refund_date),amount:parseMoney(v.amount),order_number:orderNumber||null,order_id:orderMap.get(orderNumber.toLowerCase())||null,reason:v.reason||null,notes:v.notes||"Imported from Stripe refund CSV",currency:"NZD",source:"stripe_csv",status:"succeeded"};});
+   const records=rows.map(row=>{const v=Object.fromEntries(headers.map((h,i)=>[h,row[i]||""]));if(!v.refund_id?.trim())throw new Error("Every refund needs a refund_id.");const orderNumber=v.order_number.trim();return {stripe_refund_id:v.refund_id.trim(),refund_date:validDate(v.refund_date),amount:parseMoney(v.amount),order_number:orderNumber||null,order_id:orderMap.get(orderNumber.toLowerCase())||null,reason:v.reason||null,notes:v.notes||"Imported from Stripe refund CSV",currency:"NZD",stripe_payment_mode:"live",source:"stripe_csv",status:"succeeded"};});
    if(!records.length)throw new Error("The CSV contains no refund rows.");const {data:user}=await supabase.auth.getUser();if(!user.user)throw new Error("Admin session expired.");const payload=records.map(x=>({...x,created_by:user.user!.id,updated_at:new Date().toISOString()}));const {error}=await supabase.from("finance_refund_adjustments").upsert(payload,{onConflict:"stripe_refund_id"});if(error)throw error;setMessage("Imported or updated "+records.length+" refund adjustments. Check order matches and GST treatment before relying on the report.");await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Refund import failed.");}finally{setBusy(false);}
  }
