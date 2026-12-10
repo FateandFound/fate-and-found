@@ -40,20 +40,28 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+    const liveWebhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+    const testWebhookSecret = Deno.env.get("STRIPE_TEST_WEBHOOK_SECRET");
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!webhookSecret || !url || !serviceKey) {
-      throw new Error("Stripe webhook is not configured.");
+    if (!liveWebhookSecret || !url || !serviceKey) {
+      throw new Error("Live Stripe webhook is not configured.");
     }
 
     const payload = await req.text();
     const signature = req.headers.get("Stripe-Signature") || "";
-    if (!(await verifyStripeSignature(payload, signature, webhookSecret))) {
-      return json({ error: "Invalid Stripe signature." }, 400);
+    let verifiedMode: "live" | "test" | null = null;
+    if (await verifyStripeSignature(payload, signature, liveWebhookSecret)) {
+      verifiedMode = "live";
+    } else if (testWebhookSecret && await verifyStripeSignature(payload, signature, testWebhookSecret)) {
+      verifiedMode = "test";
     }
+    if (!verifiedMode) return json({ error: "Invalid Stripe signature." }, 400);
 
     const event = JSON.parse(payload);
+    if (typeof event.livemode !== "boolean" || event.livemode !== (verifiedMode === "live")) {
+      return json({ error: "Stripe event mode does not match its signing secret." }, 400);
+    }
     const session = event?.data?.object;
     if (!session?.id) return json({ received: true });
 
@@ -84,8 +92,9 @@ Deno.serve(async (req) => {
       }
       const { data: refundOrder, error: refundOrderError } = await client
         .from("orders")
-        .select("id,order_number")
+        .select("id,order_number,stripe_payment_mode")
         .eq("stripe_payment_intent_id", paymentIntent)
+        .eq("stripe_payment_mode", verifiedMode)
         .maybeSingle();
       if (refundOrderError) throw refundOrderError;
       if (!refundOrder) return json({ received: true });
@@ -106,6 +115,7 @@ Deno.serve(async (req) => {
           order_number: refundOrder.order_number,
           amount: refundAmount,
           currency: "NZD",
+          stripe_payment_mode: verifiedMode,
           reason: refund.reason || null,
           status: refundStatus,
           source: "stripe_webhook",
@@ -120,11 +130,11 @@ Deno.serve(async (req) => {
 
     const { data: order, error: lookupError } = await client
       .from("orders")
-      .select("id,payment_status,order_status,stripe_checkout_session_id")
+      .select("id,payment_status,order_status,stripe_checkout_session_id,stripe_payment_mode")
       .eq("id", orderId)
       .maybeSingle();
     if (lookupError) throw lookupError;
-    if (!order || order.stripe_checkout_session_id !== session.id) {
+    if (!order || order.stripe_checkout_session_id !== session.id || order.stripe_payment_mode !== verifiedMode) {
       // Ignore unrelated or superseded sessions; acknowledge to prevent endless retries.
       return json({ received: true });
     }
