@@ -34,7 +34,7 @@ export default function FinanceAdmin(){
   const [e,i,o,d,p,s]=await Promise.all([
    supabase.from("finance_expenses").select("*").order("expense_date",{ascending:false}).limit(2000),
    supabase.from("finance_income").select("*").order("income_date",{ascending:false}).limit(2000),
-   supabase.from("orders").select("id,order_number,total,created_at,payment_status").eq("payment_status","paid").order("created_at",{ascending:false}).limit(3000),
+   supabase.from("orders").select("id,order_number,total,created_at,payment_status").eq("payment_status","paid").eq("stripe_payment_mode","live").order("created_at",{ascending:false}).limit(3000),
    supabase.from("finance_documents").select("*").order("document_date",{ascending:false}).limit(2000),
    supabase.from("finance_stripe_payouts").select("*").order("payout_date",{ascending:false}).limit(2000),
    supabase.from("finance_settings").select("*").eq("id",1).maybeSingle()
