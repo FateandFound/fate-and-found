@@ -47,6 +47,7 @@ export default function ShoppingBagPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [bag, setBag] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [productsLoaded, setProductsLoaded] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
@@ -71,7 +72,7 @@ export default function ShoppingBagPage() {
 
   useEffect(() => {
     const client = supabase;
-    if (!client) return;
+    if (!client) { setProductsLoaded(true); return; }
     let active = true;
     client
       .from("products")
@@ -95,15 +96,17 @@ export default function ShoppingBagPage() {
         })));
         const { data: settings } = await client.from("shipping_settings").select("free_shipping_threshold,rural_surcharge,weight_rates").eq("id", true).maybeSingle();
         if (active && settings) setShippingSettings({ free_shipping_threshold: Number(settings.free_shipping_threshold) || 100, rural_surcharge: Number(settings.rural_surcharge) || 6, weight_rates: Array.isArray(settings.weight_rates) ? settings.weight_rates : [] });
-      });
+        if (active) setProductsLoaded(true);
+      })
+      .catch(() => { if (active) setProductsLoaded(true); });
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (loaded && products.length > 0) {
+    if (loaded && productsLoaded) {
       setBag(current => current.filter(id => products.some(product => product.id === id && product.status === "available")));
     }
-  }, [loaded, products]);
+  }, [loaded, productsLoaded, products]);
 
   const bagProducts = bag
     .map((id) => products.find((product) => product.id === id))
@@ -220,7 +223,7 @@ export default function ShoppingBagPage() {
         ) : (
           <div className="bag-page-layout">
             <section className="bag-page-items" aria-label="Items in your bag">
-              {!loaded || (products.length === 0 && bag.length > 0) ? (
+              {!loaded || !productsLoaded ? (
                 <div className="bag-page-empty"><p className="eyebrow">LOADING YOUR FINDS</p><h2>One moment, please.</h2></div>
               ) : bagProducts.length === 0 ? (
                 <div className="bag-page-empty">
