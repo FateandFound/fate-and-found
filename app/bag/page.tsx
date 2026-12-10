@@ -77,6 +77,7 @@ export default function ShoppingBagPage() {
       .from("products")
       .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
       .eq("is_published", true)
+      .eq("stock_status", "available")
       .order("created_at", { ascending: false })
       .then(async ({ data }) => {
         if (!active) return;
@@ -97,6 +98,12 @@ export default function ShoppingBagPage() {
       });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (loaded && products.length > 0) {
+      setBag(current => current.filter(id => products.some(product => product.id === id && product.status === "available")));
+    }
+  }, [loaded, products]);
 
   const bagProducts = bag
     .map((id) => products.find((product) => product.id === id))
