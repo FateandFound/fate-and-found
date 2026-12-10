@@ -28,8 +28,6 @@ export default function KhatterBubble(){
  const [open,setOpen]=useState(false);
  const [unread,setUnread]=useState(0);
  const [position,setPosition]=useState<Position|null>(null);
- const [incomingCall,setIncomingCall]=useState<{id:string;caller_id:string;call_type:"voice"|"video"}|null>(null);
- const [incomingCaller,setIncomingCaller]=useState("Team member");
  const drag=useRef<{startX:number;startY:number;originX:number;originY:number}|null>(null);
  const moved=useRef(false);
  const panelEnd=useRef<HTMLDivElement|null>(null);
@@ -49,24 +47,6 @@ export default function KhatterBubble(){
   if(!rows.error)setChats((rows.data||[]) as Chat[]);
  },[uid]);
  useEffect(()=>{void loadChats();if(!uid)return;const timer=window.setInterval(()=>void loadChats(),20000);return()=>window.clearInterval(timer);},[uid,loadChats]);
- useEffect(()=>{
-  const client=supabase;if(!client||!uid)return;
-  let live=true;
-  const checkIncoming=async()=>{
-   const result=await client.from("team_calls").select("id,caller_id,call_type").eq("callee_id",uid).eq("status","ringing").order("created_at",{ascending:false}).limit(1).maybeSingle();
-   if(!live||result.error)return;
-   const row=result.data as {id:string;caller_id:string;call_type:"voice"|"video"}|null;
-   setIncomingCall(row);
-   if(row){
-    const member=await client.from("team_members").select("display_name,email").eq("auth_user_id",row.caller_id).maybeSingle();
-    if(live&&!member.error)setIncomingCaller(member.data?.display_name||member.data?.email||"Team member");
-   }
-  };
-  void checkIncoming();
-  const channel=client.channel("khatter-dashboard-incoming-"+uid).on("postgres_changes",{event:"*",schema:"public",table:"team_calls",filter:"callee_id=eq."+uid},()=>void checkIncoming()).subscribe();
-  const timer=window.setInterval(()=>void checkIncoming(),2500);
-  return()=>{live=false;window.clearInterval(timer);void client.removeChannel(channel);};
- },[uid]);
  const refreshMessages=useCallback(async(id:string)=>{
   if(!supabase||!id||!uid)return;
   const r=await supabase.from("team_messages").select("id,sender_id,body,created_at").eq("conversation_id",id).is("deleted_at",null).order("created_at").limit(100);
@@ -101,16 +81,11 @@ export default function KhatterBubble(){
  function startDrag(e:React.PointerEvent<HTMLButtonElement>){if(!position)return;drag.current={startX:e.clientX,startY:e.clientY,originX:position.x,originY:position.y};moved.current=false;e.currentTarget.setPointerCapture(e.pointerId);}
  function moveDrag(e:React.PointerEvent<HTMLButtonElement>){if(!drag.current)return;const dx=e.clientX-drag.current.startX,dy=e.clientY-drag.current.startY;if(Math.abs(dx)+Math.abs(dy)>5)moved.current=true;const x=Math.max(8,Math.min(window.innerWidth-68,drag.current.originX+dx));const y=Math.max(8,Math.min(window.innerHeight-68,drag.current.originY+dy));setPosition({x,y});}
  function endDrag(){if(drag.current&&position)try{localStorage.setItem("ff-khatter-bubble-position",JSON.stringify(position));}catch{}drag.current=null;}
- async function declineIncomingCall(){
-  if(!supabase||!incomingCall)return;
-  const call=incomingCall;setIncomingCall(null);
-  await supabase.from("team_calls").update({status:"declined",ended_at:new Date().toISOString()}).eq("id",call.id).eq("callee_id",uid).eq("status","ringing");
- }
  async function send(e:React.FormEvent){e.preventDefault();if(!supabase||!selected||!uid||!draft.trim())return;const body=draft.trim();setDraft("");const r=await supabase.from("team_messages").insert({conversation_id:selected,sender_id:uid,body});if(r.error){setDraft(body);return;}await refreshMessages(selected);}
  if(hidden||!uid)return null;
  const bubbleStyle:React.CSSProperties=position?{position:"fixed",left:position.x,top:position.y,right:"auto",bottom:"auto"}:{};
  return <div className="khatter-global-widget" style={bubbleStyle}>
-  {incomingCall&&!hidden&&<section role="alertdialog" aria-label="Incoming Khatter call" style={{position:"fixed",zIndex:10000,top:20,left:"50%",transform:"translateX(-50%)",width:"min(420px,calc(100vw - 32px))",padding:20,border:"1px solid #d8d0c8",borderRadius:16,background:"#fff",boxShadow:"0 18px 60px rgba(0,0,0,.22)"}}><p style={{margin:"0 0 6px",fontSize:11,letterSpacing:1.2,fontWeight:700}}>KHATTER · INCOMING CALL</p><strong style={{fontSize:19}}>{incomingCaller}</strong><p style={{margin:"6px 0 16px",color:"#625b55"}}>Incoming {incomingCall.call_type} call</p><div style={{display:"flex",gap:10}}><button type="button" className="button dark-button" style={{flex:1}} onClick={()=>{window.location.href="/fate-and-found/admin/team/?acceptCall="+encodeURIComponent(incomingCall.id);}}>Accept</button><button type="button" className="text-button" style={{flex:1,border:"1px solid #ddd",borderRadius:8}} onClick={()=>void declineIncomingCall()}>Decline</button></div></section>}
+  
   {open&&<section className="khatter-global-panel">
    <header><div><strong>Khatter</strong><small>Team messages</small></div><button type="button" aria-label="Close Khatter" onClick={()=>setOpen(false)}>×</button></header>
    <div className="khatter-global-content">
