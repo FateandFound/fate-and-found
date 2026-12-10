@@ -135,6 +135,23 @@ Deno.serve(async (req) => {
     );
 
     if (paid) {
+      // A one-off piece is removed from the public catalogue only after Stripe confirms payment.
+      // Run this on every paid webhook delivery so retries repair any interrupted update.
+      const { data: orderItems, error: itemsError } = await client
+        .from("order_items")
+        .select("product_id")
+        .eq("order_id", orderId)
+        .not("product_id", "is", null);
+      if (itemsError) throw itemsError;
+      const soldProductIds = [...new Set((orderItems || []).map((item) => item.product_id).filter(Boolean))];
+      if (soldProductIds.length > 0) {
+        const { error: stockError } = await client
+          .from("products")
+          .update({ stock_status: "sold", is_published: false })
+          .in("id", soldProductIds);
+        if (stockError) throw stockError;
+      }
+
       if (order.payment_status !== "paid") {
         const paymentIntent = typeof session.payment_intent === "string"
           ? session.payment_intent

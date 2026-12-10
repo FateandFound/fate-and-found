@@ -145,6 +145,12 @@ export default function Home() {
   const bagProducts = bag.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
   const bagTotal = bagProducts.reduce((total, product) => total + product.price, 0);
 
+  useEffect(() => {
+    if (!productsLoading) {
+      setBag(current => current.filter(id => products.some(product => product.id === id && product.status === "available")));
+    }
+  }, [products, productsLoading]);
+
   async function submitCheckout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) { setCheckoutError("The store is not connected right now. Please try again later."); return; }
@@ -241,7 +247,7 @@ export default function Home() {
     <header className="site-header">
       <a className="logo-link" href="#home" aria-label="Fate and Found home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
       <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#collections">Collections</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="/fate-and-found/style-archive/">The Style Archive</a><a href="#contact">Contact</a></nav>
-      <div className="header-actions"><a className="header-account-link" href="/fate-and-found/account/">{customerSignedIn ? "My account" : "Log in"}</a><button onClick={() => setPanel("saved")}>♡ <span>Saved ({saved.length})</span></button><a className="header-bag-link" href="/fate-and-found/bag/">Bag ({bag.length})</a></div>
+      <div className="header-actions"><a className="header-account-link" href="/fate-and-found/account/">{customerSignedIn ? "My account" : "Log in"}</a><button onClick={() => setPanel("saved")}>♡ <span>Saved ({saved.length})</span></button><a className="header-bag-link" href="/fate-and-found/bag/">Bag ({bagProducts.length})</a></div>
     </header>
 
     <section className="hero" id="home">
