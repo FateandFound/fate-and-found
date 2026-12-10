@@ -64,6 +64,7 @@ Deno.serve(async (req) => {
       "checkout.session.expired",
       "refund.created",
       "refund.updated",
+      "refund.failed",
     ]);
     if (!supportedEvents.has(event.type)) return json({ received: true });
 
@@ -73,7 +74,7 @@ Deno.serve(async (req) => {
 
     // Refund events are matched to the original order through the verified PaymentIntent.
     // The Stripe refund ID is unique, so webhook retries update one record instead of duplicating it.
-    if (event.type === "refund.created" || event.type === "refund.updated") {
+    if (event.type === "refund.created" || event.type === "refund.updated" || event.type === "refund.failed") {
       const refund = session;
       const paymentIntent = typeof refund.payment_intent === "string"
         ? refund.payment_intent
