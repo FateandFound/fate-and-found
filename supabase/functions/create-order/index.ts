@@ -88,6 +88,7 @@ Deno.serve(async (req) => {
       .from("orders")
       .update({
         stripe_payment_mode: requestedTestMode ? "test" : "live",
+        ...(requestedTestMode ? { order_status: "cancelled" } : {}),
         ...(customerUserId ? { customer_user_id: customerUserId } : {}),
       })
       .eq("id", order.id);
