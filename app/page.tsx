@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { getAutomaticTheme } from "@/lib/seasonal-themes";
 import emailjs from "@emailjs/browser";
 import NewsletterSignup from "@/components/NewsletterSignup";
+import { useShoppingBag } from "@/lib/use-shopping-bag";
 
 type Product = { id: string; name: string; category: string; price: number; size: string; brand: string; condition: string; description: string; images: string[]; image?: string; status: "available" | "reserved" | "sold" };
 
@@ -23,8 +24,7 @@ export default function Home() {
   const [availabilityFilter, setAvailabilityFilter] = useState("All availability");
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [saved, setSaved] = useState<string[]>([]);
-  const [bag, setBag] = useState<string[]>([]);
-  const [bagLoaded, setBagLoaded] = useState(false);
+  const { bag, setBag, bagLoaded } = useShoppingBag();
   const [panel, setPanel] = useState<"saved" | "bag" | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutAccountChoice, setCheckoutAccountChoice] = useState(true);
@@ -93,17 +93,13 @@ export default function Home() {
     try {
       const storedSaved = JSON.parse(localStorage.getItem("ff-saved") || "[]");
       const storedViewed = JSON.parse(localStorage.getItem("ff-recently-viewed") || "[]");
-      const storedBag = JSON.parse(localStorage.getItem("ff-bag") || "[]");
       if (Array.isArray(storedSaved)) setSaved(storedSaved.filter((id): id is string => typeof id === "string"));
       if (Array.isArray(storedViewed)) setRecentlyViewed(storedViewed.filter((id): id is string => typeof id === "string"));
-      if (Array.isArray(storedBag)) setBag([...new Set(storedBag.filter((id): id is string => typeof id === "string"))]);
     } catch { /* Ignore invalid local browser storage. */ }
-    finally { setBagLoaded(true); }
   }, []);
 
   useEffect(() => { localStorage.setItem("ff-saved", JSON.stringify(saved)); }, [saved]);
   useEffect(() => { localStorage.setItem("ff-recently-viewed", JSON.stringify(recentlyViewed)); }, [recentlyViewed]);
-  useEffect(() => { if (bagLoaded) localStorage.setItem("ff-bag", JSON.stringify(bag)); }, [bag, bagLoaded]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -142,7 +138,14 @@ export default function Home() {
     flash(bag.includes(id) ? "This one-off piece is already in your bag." : "Added to your bag.");
   };
   const removeFromBag = (id: string) => setBag(current => current.filter(item => item !== id));
-  const bagProducts = bag.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product));
+  const bagProducts = bag.map(id => products.find(product => product.id === id)).filter((product): product is Product => product !== undefined && product.status === "available");
+
+  useEffect(() => {
+    if (!bagLoaded || productsLoading || productsLoadError) return;
+    const availableIds = new Set(products.filter(product => product.status === "available").map(product => product.id));
+    setBag(current => current.filter(id => availableIds.has(id)));
+  }, [bagLoaded, productsLoading, productsLoadError, products]);
+  const bagCount = productsLoading || productsLoadError ? bag.length : bagProducts.length;
   const bagTotal = bagProducts.reduce((total, product) => total + product.price, 0);
 
   async function submitCheckout(event: FormEvent<HTMLFormElement>) {
@@ -241,7 +244,7 @@ export default function Home() {
     <header className="site-header">
       <a className="logo-link" href="#home" aria-label="Fate and Found home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
       <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#collections">Collections</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="/fate-and-found/style-archive/">The Style Archive</a><a href="#contact">Contact</a></nav>
-      <div className="header-actions"><a className="header-account-link" href="/fate-and-found/account/">{customerSignedIn ? "My account" : "Log in"}</a><button onClick={() => setPanel("saved")}>♡ <span>Saved ({saved.length})</span></button><a className="header-bag-link" href="/fate-and-found/bag/">Bag ({bag.length})</a></div>
+      <div className="header-actions"><a className="header-account-link" href="/fate-and-found/account/">{customerSignedIn ? "My account" : "Log in"}</a><button onClick={() => setPanel("saved")}>♡ <span>Saved ({saved.length})</span></button><a className="header-bag-link" href="/fate-and-found/bag/" aria-live="polite">Bag ({bagCount})</a></div>
     </header>
 
     <section className="hero" id="home">

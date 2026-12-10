@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { useShoppingBag } from "@/lib/use-shopping-bag";
 
 type Product = {
   id: string;
@@ -45,8 +46,9 @@ const emptyForm: CheckoutForm = {
 
 export default function ShoppingBagPage() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [bag, setBag] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const { bag, setBag, bagLoaded: loaded } = useShoppingBag();
+  const [productsLoaded, setProductsLoaded] = useState(false);
+  const [productsLoadError, setProductsLoadError] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
@@ -55,31 +57,21 @@ export default function ShoppingBagPage() {
   const [shippingSettings, setShippingSettings] = useState<ShippingSettings>({ free_shipping_threshold: 100, rural_surcharge: 6, weight_rates: [{max_grams:500,price:9.5},{max_grams:1000,price:12.5},{max_grams:2000,price:15.5},{max_grams:3000,price:18.5},{max_grams:5000,price:22.5}] });
 
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem("ff-bag") || "[]");
-      if (Array.isArray(stored)) setBag([...new Set(stored.filter((id): id is string => typeof id === "string"))]);
-    } catch {
-      setBag([]);
-    } finally {
-      setLoaded(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (loaded) localStorage.setItem("ff-bag", JSON.stringify(bag));
-  }, [bag, loaded]);
-
-  useEffect(() => {
     const client = supabase;
-    if (!client) return;
+    if (!client) { setProductsLoadError(true); setProductsLoaded(true); return; }
     let active = true;
-    client
-      .from("products")
-      .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
-      .eq("is_published", true)
-      .order("created_at", { ascending: false })
-      .then(async ({ data }) => {
+
+    const loadProducts = async () => {
+      try {
+        const { data, error } = await client
+          .from("products")
+          .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
+          .eq("is_published", true)
+          .order("created_at", { ascending: false });
+
         if (!active) return;
+        if (error) { setProductsLoadError(true); return; }
+
         setProducts((data || []).map((item) => ({
           id: item.id,
           name: item.name,
@@ -92,15 +84,42 @@ export default function ShoppingBagPage() {
           status: item.stock_status,
           weight_grams: Number(item.weight_grams) || 500,
         })));
-        const { data: settings } = await client.from("shipping_settings").select("free_shipping_threshold,rural_surcharge,weight_rates").eq("id", true).maybeSingle();
-        if (active && settings) setShippingSettings({ free_shipping_threshold: Number(settings.free_shipping_threshold) || 100, rural_surcharge: Number(settings.rural_surcharge) || 6, weight_rates: Array.isArray(settings.weight_rates) ? settings.weight_rates : [] });
-      });
+
+        try {
+          const { data: settings } = await client
+            .from("shipping_settings")
+            .select("free_shipping_threshold,rural_surcharge,weight_rates")
+            .eq("id", true)
+            .maybeSingle();
+          if (active && settings) setShippingSettings({
+            free_shipping_threshold: Number(settings.free_shipping_threshold) || 100,
+            rural_surcharge: Number(settings.rural_surcharge) || 6,
+            weight_rates: Array.isArray(settings.weight_rates) ? settings.weight_rates : [],
+          });
+        } catch {
+          // Keep the default shipping settings if this optional lookup fails.
+        }
+      } catch {
+        if (active) setProductsLoadError(true);
+      } finally {
+        if (active) setProductsLoaded(true);
+      }
+    };
+
+    void loadProducts();
     return () => { active = false; };
   }, []);
 
   const bagProducts = bag
     .map((id) => products.find((product) => product.id === id))
-    .filter((product): product is Product => Boolean(product));
+    .filter((product): product is Product => product !== undefined && product.status === "available");
+
+  useEffect(() => {
+    if (!loaded || !productsLoaded || productsLoadError) return;
+    const availableIds = new Set(products.filter((product) => product.status === "available").map((product) => product.id));
+    setBag((current) => current.filter((id) => availableIds.has(id)));
+  }, [loaded, productsLoaded, productsLoadError, products, setBag]);
+  const bagCount = productsLoaded && !productsLoadError ? bagProducts.length : bag.length;
   const subtotal = bagProducts.reduce((sum, product) => sum + product.price, 0);
   const parcelWeight = bagProducts.reduce((sum, product) => sum + product.weight_grams, 0) + (bagProducts.length ? 150 : 0);
   const weightRate = shippingSettings.weight_rates.slice().sort((a,b) => a.max_grams-b.max_grams).find((rate) => parcelWeight <= rate.max_grams);
@@ -116,6 +135,8 @@ export default function ShoppingBagPage() {
   }, [products, bag, bagCategories.size]);
 
   function addToBag(id: string) {
+    const product = products.find((item) => item.id === id);
+    if (!product || product.status !== "available") return;
     setBag((current) => current.includes(id) ? current : [...current, id]);
   }
 
@@ -199,7 +220,7 @@ export default function ShoppingBagPage() {
             <h1>Your shopping <em>bag.</em></h1>
             <p>Take another look at the pieces you've found. Every item is a one-off pre-loved find.</p>
           </div>
-          <p className="small-note">{bagProducts.length} {bagProducts.length === 1 ? "PIECE" : "PIECES"}</p>
+          <p className="small-note" aria-live="polite">{bagCount} {bagCount === 1 ? "PIECE" : "PIECES"}</p>
         </div>
 
         {orderNumber ? (
@@ -213,8 +234,10 @@ export default function ShoppingBagPage() {
         ) : (
           <div className="bag-page-layout">
             <section className="bag-page-items" aria-label="Items in your bag">
-              {!loaded || (products.length === 0 && bag.length > 0) ? (
+              {!loaded || !productsLoaded ? (
                 <div className="bag-page-empty"><p className="eyebrow">LOADING YOUR FINDS</p><h2>One moment, please.</h2></div>
+              ) : productsLoadError ? (
+                <div className="bag-page-empty"><p className="eyebrow">BAG TEMPORARILY UNAVAILABLE</p><h2>We could not load your finds.</h2><p>Your saved bag has been kept. Please refresh the page to try again.</p></div>
               ) : bagProducts.length === 0 ? (
                 <div className="bag-page-empty">
                   <p className="eyebrow">NOTHING IN HERE JUST YET</p>

@@ -1,4 +1,17 @@
+"use client";
+
+import { useEffect } from "react";
+import { useShoppingBag } from "@/lib/use-shopping-bag";
+
 export default function CheckoutSuccessPage() {
+  const { setBag, bagLoaded } = useShoppingBag();
+
+  useEffect(() => {
+    if (!bagLoaded) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("order") && params.has("session_id")) setBag([]);
+  }, [bagLoaded, setBag]);
+
   return (
     <main className="shopping-bag-page">
       <div className="bag-page-wrap">
