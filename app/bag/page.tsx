@@ -60,14 +60,18 @@ export default function ShoppingBagPage() {
     const client = supabase;
     if (!client) { setProductsLoadError(true); setProductsLoaded(true); return; }
     let active = true;
-    client
-      .from("products")
-      .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
-      .eq("is_published", true)
-      .order("created_at", { ascending: false })
-      .then(async ({ data, error }) => {
+
+    const loadProducts = async () => {
+      try {
+        const { data, error } = await client
+          .from("products")
+          .select("id,name,category,price,size,brand,condition,images,stock_status,weight_grams")
+          .eq("is_published", true)
+          .order("created_at", { ascending: false });
+
         if (!active) return;
         if (error) { setProductsLoadError(true); return; }
+
         setProducts((data || []).map((item) => ({
           id: item.id,
           name: item.name,
@@ -80,11 +84,29 @@ export default function ShoppingBagPage() {
           status: item.stock_status,
           weight_grams: Number(item.weight_grams) || 500,
         })));
-        const { data: settings } = await client.from("shipping_settings").select("free_shipping_threshold,rural_surcharge,weight_rates").eq("id", true).maybeSingle();
-        if (active && settings) setShippingSettings({ free_shipping_threshold: Number(settings.free_shipping_threshold) || 100, rural_surcharge: Number(settings.rural_surcharge) || 6, weight_rates: Array.isArray(settings.weight_rates) ? settings.weight_rates : [] });
-      })
-      .catch(() => { if (active) setProductsLoadError(true); })
-      .finally(() => { if (active) setProductsLoaded(true); });
+
+        try {
+          const { data: settings } = await client
+            .from("shipping_settings")
+            .select("free_shipping_threshold,rural_surcharge,weight_rates")
+            .eq("id", true)
+            .maybeSingle();
+          if (active && settings) setShippingSettings({
+            free_shipping_threshold: Number(settings.free_shipping_threshold) || 100,
+            rural_surcharge: Number(settings.rural_surcharge) || 6,
+            weight_rates: Array.isArray(settings.weight_rates) ? settings.weight_rates : [],
+          });
+        } catch {
+          // Keep the default shipping settings if this optional lookup fails.
+        }
+      } catch {
+        if (active) setProductsLoadError(true);
+      } finally {
+        if (active) setProductsLoaded(true);
+      }
+    };
+
+    void loadProducts();
     return () => { active = false; };
   }, []);
 
