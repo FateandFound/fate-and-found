@@ -193,6 +193,16 @@ export default function KhatterCalls({members,uid,request}:{members:TeamPerson[]
   }catch(e){setStatusText(e instanceof Error?e.message:"Camera or microphone permission was not granted.");}
  }
 
+ useEffect(()=>{
+  if(!incoming||active)return;
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("acceptCall")!==incoming.id)return;
+  params.delete("acceptCall");
+  const query=params.toString();
+  window.history.replaceState({}, "", window.location.pathname+(query?"?"+query:"")+window.location.hash);
+  void acceptCall();
+ },[incoming?.id,active?.id]);
+
  async function declineCall(){
   if(!supabase||!incoming)return;
   await supabase.from("team_calls").update({status:"declined",ended_at:new Date().toISOString()}).eq("id",incoming.id);
