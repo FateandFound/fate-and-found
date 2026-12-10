@@ -147,7 +147,7 @@ Deno.serve(async (req) => {
       if (soldProductIds.length > 0) {
         const { error: stockError } = await client
           .from("products")
-          .update({ stock_status: "sold", is_published: false, updated_at: new Date().toISOString() })
+          .update({ stock_status: "sold", is_published: false })
           .in("id", soldProductIds);
         if (stockError) throw stockError;
       }
