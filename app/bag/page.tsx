@@ -52,7 +52,22 @@ export default function ShoppingBagPage() {
   const [checkoutError, setCheckoutError] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const [form, setForm] = useState<CheckoutForm>(emptyForm);
+  const [stripeTestMode, setStripeTestMode] = useState(false);
   const [shippingSettings, setShippingSettings] = useState<ShippingSettings>({ free_shipping_threshold: 100, rural_surcharge: 6, weight_rates: [{max_grams:500,price:9.5},{max_grams:1000,price:12.5},{max_grams:2000,price:15.5},{max_grams:3000,price:18.5},{max_grams:5000,price:22.5}] });
+
+  useEffect(() => {
+    let active = true;
+    const requested = new URLSearchParams(window.location.search).get("stripe_test") === "1";
+    if (requested && supabase) {
+      void (async () => {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (!active || !sessionData.session) return;
+        const { data: isOwner, error } = await supabase.rpc("is_fate_found_owner");
+        if (active && !error && isOwner === true) setStripeTestMode(true);
+      })();
+    }
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try {
@@ -154,6 +169,7 @@ export default function ShoppingBagPage() {
           shipping_address: shippingAddress,
           customer_note: form.customer_note.trim() || null,
           shipping_rural: form.fulfilment_method === "shipping" && form.shipping_rural,
+          ...(stripeTestMode ? { stripe_test_mode: true } : {}),
           items: bagProducts.map((product) => ({ product_id: product.id, quantity: 1 })),
         },
       });
@@ -238,6 +254,7 @@ export default function ShoppingBagPage() {
 
             <aside className="bag-page-summary">
               <h2>Order summary</h2>
+              {stripeTestMode && <p className="bag-page-error" role="status">STRIPE TEST MODE — this checkout is available only to an authorised owner. No real payment will be taken.</p>}
               <div className="bag-page-summary-row"><span>Subtotal</span><strong>${subtotal.toFixed(2)} NZD</strong></div>
               <div className="bag-page-summary-row"><span>Parcel weight</span><span>{parcelWeight.toLocaleString("en-NZ")}g</span></div><div className="bag-page-summary-row"><span>Shipping</span><strong>{form.fulfilment_method === "pickup" ? "Free · collection" : baseShipping === null ? "Please contact us" : shippingCost === 0 ? "FREE" : `${shippingCost.toFixed(2)} NZD`}</strong></div><div className="bag-page-summary-row"><span>Estimated total</span><strong>${orderTotal.toFixed(2)} NZD</strong></div>
               <p className="bag-page-summary-note">Shipping is estimated from item weights plus a 150g packaging allowance. Free standard shipping applies to orders of $100 NZD or more. Rural delivery adds a $6.00 surcharge. Parcels over 5kg require a manual quote. Payment is completed securely through Stripe at checkout.</p>
