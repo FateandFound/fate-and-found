@@ -146,6 +146,7 @@ export default function Home() {
     const availableIds = new Set(products.filter(product => product.status === "available").map(product => product.id));
     setBag(current => current.filter(id => availableIds.has(id)));
   }, [bagLoaded, productsLoading, productsLoadError, products]);
+  const bagCount = productsLoading || productsLoadError ? bag.length : bagProducts.length;
   const bagTotal = bagProducts.reduce((total, product) => total + product.price, 0);
 
   async function submitCheckout(event: FormEvent<HTMLFormElement>) {
@@ -244,7 +245,7 @@ export default function Home() {
     <header className="site-header">
       <a className="logo-link" href="#home" aria-label="Fate and Found home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
       <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#collections">Collections</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="/fate-and-found/style-archive/">The Style Archive</a><a href="#contact">Contact</a></nav>
-      <div className="header-actions"><a className="header-account-link" href="/fate-and-found/account/">{customerSignedIn ? "My account" : "Log in"}</a><button onClick={() => setPanel("saved")}>♡ <span>Saved ({saved.length})</span></button><a className="header-bag-link" href="/fate-and-found/bag/">Bag ({bagProducts.length})</a></div>
+      <div className="header-actions"><a className="header-account-link" href="/fate-and-found/account/">{customerSignedIn ? "My account" : "Log in"}</a><button onClick={() => setPanel("saved")}>♡ <span>Saved ({saved.length})</span></button><a className="header-bag-link" href="/fate-and-found/bag/" aria-live="polite">Bag ({bagCount})</a></div>
     </header>
 
     <section className="hero" id="home">
