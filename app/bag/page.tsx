@@ -97,6 +97,7 @@ export default function ShoppingBagPage() {
     const availableIds = new Set(products.filter((product) => product.status === "available").map((product) => product.id));
     setBag((current) => current.filter((id) => availableIds.has(id)));
   }, [loaded, productsLoaded, productsLoadError, products, setBag]);
+  const bagCount = productsLoaded && !productsLoadError ? bagProducts.length : bag.length;
   const subtotal = bagProducts.reduce((sum, product) => sum + product.price, 0);
   const parcelWeight = bagProducts.reduce((sum, product) => sum + product.weight_grams, 0) + (bagProducts.length ? 150 : 0);
   const weightRate = shippingSettings.weight_rates.slice().sort((a,b) => a.max_grams-b.max_grams).find((rate) => parcelWeight <= rate.max_grams);
@@ -195,7 +196,7 @@ export default function ShoppingBagPage() {
             <h1>Your shopping <em>bag.</em></h1>
             <p>Take another look at the pieces you've found. Every item is a one-off pre-loved find.</p>
           </div>
-          <p className="small-note">{bagProducts.length} {bagProducts.length === 1 ? "PIECE" : "PIECES"}</p>
+          <p className="small-note" aria-live="polite">{bagCount} {bagCount === 1 ? "PIECE" : "PIECES"}</p>
         </div>
 
         {orderNumber ? (
