@@ -22,24 +22,53 @@ Deno.serve(async (req) => {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!url || !serviceKey) throw new Error("Order service is not configured.");
-    if (!stripeKey || !stripeKey.startsWith("sk_live_")) {
-      throw new Error("Live Stripe payments are not configured. Please contact the store.");
+    const body = await req.json();
+    const authHeader = req.headers.get("Authorization") || "";
+    const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    const requestedTestMode = body.stripe_test_mode === true;
+    let stripeKey: string | undefined;
+    let customerUserId: string | null = null;
+
+    if (requestedTestMode) {
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+      if (!anonKey || !accessToken) {
+        throw new Error("Test checkout is restricted to an authenticated Fate & Found owner.");
+      }
+      const callerClient = createClient(url, anonKey, {
+        global: { headers: { Authorization: `Bearer ${accessToken}` } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData, error: userError } = await callerClient.auth.getUser(accessToken);
+      if (userError || !userData.user) {
+        throw new Error("Sign in with an authorised owner account to use Test checkout.");
+      }
+      const { data: isOwner, error: ownerError } = await callerClient.rpc("is_fate_found_owner");
+      if (ownerError || isOwner !== true) {
+        throw new Error("Test checkout is restricted to authorised Fate & Found owners.");
+      }
+      customerUserId = userData.user.id;
+      stripeKey = Deno.env.get("STRIPE_TEST_SECRET_KEY");
+      if (!stripeKey || !stripeKey.startsWith("sk_test_")) {
+        throw new Error("Stripe Test mode is not configured yet. Add the Test secret key in Supabase.");
+      }
+    } else {
+      stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+      if (!stripeKey || !stripeKey.startsWith("sk_live_")) {
+        throw new Error("Live Stripe payments are not configured. Please contact the store.");
+      }
+      if (accessToken) {
+        const serviceClient = createClient(url, serviceKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data: authData, error: authError } = await serviceClient.auth.getUser(accessToken);
+        if (!authError) customerUserId = authData.user?.id || null;
+      }
     }
 
-    const body = await req.json();
     client = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-
-    const authHeader = req.headers.get("Authorization") || "";
-    const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-    let customerUserId: string | null = null;
-    if (accessToken) {
-      const { data: authData, error: authError } = await client.auth.getUser(accessToken);
-      if (!authError) customerUserId = authData.user?.id || null;
-    }
 
     const { data: order, error } = await client.rpc("create_store_order", {
       p_customer_name: body.customer_name,
@@ -55,13 +84,14 @@ Deno.serve(async (req) => {
     if (!order?.id || !order?.order_number) throw new Error("The order could not be created.");
     createdOrderId = order.id;
 
-    if (customerUserId) {
-      const { error: linkError } = await client
-        .from("orders")
-        .update({ customer_user_id: customerUserId })
-        .eq("id", order.id);
-      if (linkError) throw linkError;
-    }
+    const { error: orderModeError } = await client
+      .from("orders")
+      .update({
+        stripe_payment_mode: requestedTestMode ? "test" : "live",
+        ...(customerUserId ? { customer_user_id: customerUserId } : {}),
+      })
+      .eq("id", order.id);
+    if (orderModeError) throw orderModeError;
 
     const amount = Math.round(Number(order.total) * 100);
     if (!Number.isSafeInteger(amount) || amount < 50) {
@@ -78,8 +108,10 @@ Deno.serve(async (req) => {
     params.set("expires_at", String(Math.floor(Date.now() / 1000) + 60 * 60));
     params.set("metadata[order_id]", order.id);
     params.set("metadata[order_number]", order.order_number);
+    params.set("metadata[payment_mode]", requestedTestMode ? "test" : "live");
     params.set("payment_intent_data[metadata][order_id]", order.id);
     params.set("payment_intent_data[metadata][order_number]", order.order_number);
+    params.set("payment_intent_data[metadata][payment_mode]", requestedTestMode ? "test" : "live");
     params.set("line_items[0][quantity]", "1");
     params.set("line_items[0][price_data][currency]", "nzd");
     params.set("line_items[0][price_data][unit_amount]", String(amount));
