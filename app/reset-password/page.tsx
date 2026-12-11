@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
   return (
     <main className="admin-page">
       <div className="admin-top">
-        <a href="/fate-and-found/account/">← Back to account</a>
+        <a href="/account/">← Back to account</a>
         <span>FATE &amp; FOUND · PASSWORD RESET</span>
       </div>
       <section className="admin-login">
@@ -82,13 +82,13 @@ export default function ResetPasswordPage() {
         ) : updated ? (
           <>
             <p className="admin-message" role="status">{message}</p>
-            <a className="button dark-button" href="/fate-and-found/account/">Return to account sign in</a>
+            <a className="button dark-button" href="/account/">Return to account sign in</a>
           </>
         ) : !hasSession ? (
           <>
             <p>This reset link is missing or has expired. Request a new password reset email from the customer account page, then open the newest email.</p>
             {message && <p className="admin-message" role="status">{message}</p>}
-            <a className="button dark-button" href="/fate-and-found/account/">Back to account sign in</a>
+            <a className="button dark-button" href="/account/">Back to account sign in</a>
           </>
         ) : (
           <>
