@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
       throw new Error("The order total is not a valid Stripe payment amount.");
     }
 
-    const siteUrl = (Deno.env.get("SITE_URL") || "https://pinkfreakstudio.github.io/fate-and-found").replace(/\/$/, "");
+    const siteUrl = (Deno.env.get("SITE_URL") || "https://fateandfound.github.io").replace(/\/$/, "");
     const params = new URLSearchParams();
     params.set("mode", "payment");
     params.set("success_url", `${siteUrl}/checkout/success/?order=${encodeURIComponent(order.order_number)}&session_id={CHECKOUT_SESSION_ID}`);
