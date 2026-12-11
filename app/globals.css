@@ -1529,3 +1529,154 @@
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Site-wide small-screen safeguards for storefront and admin tools. */
+@media (max-width: 850px) {
+  .admin-page,
+  .admin-dashboard-wide,
+  .admin-sector-page,
+  .founder-admin-page,
+  .style-archive-page,
+  .shopping-bag-page {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .admin-page :where(.admin-content, .admin-editor, .admin-inventory, .admin-heading, .admin-form, .admin-form-row, .admin-buttons, .admin-product-info),
+  .admin-dashboard-wide :where(.admin-dashboard-main, .admin-dashboard-content, .admin-overview-panel),
+  .admin-sector-page :where(.admin-sector-main, .admin-sector-content, .admin-sector-card),
+  .founder-admin-page :where(.founder-editor-profile, .founder-section-editor, .founder-editor-bottom) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-page :where(img, video, iframe),
+  .admin-dashboard-wide :where(img, video, iframe),
+  .admin-sector-page :where(img, video, iframe),
+  .founder-admin-page :where(img, video, iframe) {
+    max-width: 100%;
+  }
+
+  .admin-page .admin-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .admin-page .admin-heading-actions,
+  .admin-page .admin-buttons {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .admin-page :where(h1, h2, h3, p, a, strong, small, label) {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-page table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .archive-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+  }
+
+  .archive-public-header,
+  .archive-public-footer {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 650px) {
+  .admin-page .admin-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-page :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-page .admin-product {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+  }
+
+  .founder-public-nav {
+    min-height: 64px;
+    height: auto;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .bag-page-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .bag-page-header nav {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .bag-page-item {
+    min-width: 0;
+  }
+
+  .bag-page-item > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-header {
+    gap: 9px;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+  }
+
+  .product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bag-page-item {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+
+  .bag-page-item img,
+  .bag-page-item-placeholder {
+    width: 68px;
+    height: 92px;
+  }
+
+  .bag-page-item-price {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .admin-page {
+    padding-left: 4%;
+    padding-right: 4%;
+  }
+
+  .admin-page .admin-product {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .admin-page .admin-product > :last-child {
+    grid-column: 2;
+  }
+}
