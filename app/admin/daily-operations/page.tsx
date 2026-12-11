@@ -1,31 +1,50 @@
 "use client";
-import {useEffect,useState} from "react";
+import {FormEvent,useCallback,useEffect,useState} from "react";
 import {supabase} from "@/lib/supabase";
-
+type Task={id:string;task_type:"task"|"opening"|"closing";title:string;details:string|null;assigned_to:string|null;status:"open"|"in_progress"|"completed"};
+const dateKey=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Pacific/Auckland",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const nice=(s:string)=>s.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
+const when=(s:string)=>new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",dateStyle:"medium",timeStyle:"short"}).format(new Date(s));
+const money=(n:number)=>"NZ$"+Number(n||0).toFixed(2);
 export default function DailyOperationsPage(){
- const [ready,setReady]=useState(false);
- const [allowed,setAllowed]=useState(false);
- const [message,setMessage]=useState("");
- useEffect(()=>{
-  let active=true;
-  (async()=>{
-   if(!supabase){if(active){setMessage("Supabase is not configured.");setReady(true);}return;}
-   try{
-    const {data}=await supabase.auth.getSession();
-    if(data.session){
-     const {data:ok,error}=await supabase.rpc("is_fate_found_admin");
-     if(error)throw error;
-     if(active)setAllowed(ok===true);
-    }
-   }catch(error){if(active)setMessage(error instanceof Error?error.message:"Could not verify admin access.");}
-   finally{if(active)setReady(true);}
-  })();
-  return()=>{active=false;};
- },[]);
+ const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[message,setMessage]=useState("");
+ const [orders,setOrders]=useState<any[]>([]),[intake,setIntake]=useState<any[]>([]),[enquiries,setEnquiries]=useState<any[]>([]),[returns,setReturns]=useState<any[]>([]),[tasks,setTasks]=useState<Task[]>([]);
+ const [kind,setKind]=useState<Task["task_type"]>("task"),[title,setTitle]=useState(""),[details,setDetails]=useState(""),[assignee,setAssignee]=useState(""),[saving,setSaving]=useState(false),[busy,setBusy]=useState("");
+ const date=dateKey();
+ const load=useCallback(async()=>{if(!supabase)return;const [o,i,e,r,t]=await Promise.all([
+ supabase.from("orders").select("id,order_number,customer_name,total,payment_status,order_status,fulfilment_method,created_at").order("created_at",{ascending:false}).limit(100),
+ supabase.from("clothing_intake").select("id,item_name,intake_status,cleaning_required,repair_required,created_at").order("created_at",{ascending:false}).limit(100),
+ supabase.from("customer_enquiries").select("id,customer_name,enquiry_type,status,created_at").neq("status","resolved").order("created_at",{ascending:false}).limit(50),
+ supabase.from("return_requests").select("id,request_number,customer_name,status,created_at").in("status",["new","reviewing","approved","returned"]).order("created_at",{ascending:false}).limit(50),
+ supabase.from("daily_operations_tasks").select("*").eq("task_date",date).order("created_at")
+ ]);setOrders(o.data||[]);setIntake(i.data||[]);setEnquiries(e.data||[]);setReturns(r.data||[]);setTasks(t.data||[]);const errors=[o,i,e,r,t].map((x,n)=>x.error?["orders","intake","enquiries","returns","tasks"][n]+": "+x.error.message:"").filter(Boolean);setMessage(errors.length?"Some data could not load: "+errors.join(" · "):"");},[date]);
+ useEffect(()=>{let live=true;(async()=>{if(!supabase){setMessage("Supabase is not configured.");setReady(true);return;}try{const {data}=await supabase.auth.getSession();if(data.session){const {data:ok,error}=await supabase.rpc("is_fate_found_admin");if(error)throw error;if(ok===true){setAllowed(true);await load();}}}catch(e){setMessage(e instanceof Error?e.message:"Could not verify admin access.");}finally{if(live)setReady(true);}})();return()=>{live=false;};},[load]);
+ const todayOrders=orders.filter(o=>dateKeyFor(o.created_at)===date),action=orders.filter(o=>!["completed","cancelled","dispatched","ready_for_collection"].includes(o.order_status)),shipping=orders.filter(o=>o.fulfilment_method==="shipping"&&!["dispatched","completed","cancelled"].includes(o.order_status)),pickup=orders.filter(o=>o.fulfilment_method==="pickup"&&o.order_status==="ready_for_collection"),stock=intake.filter(i=>!["listed","rejected"].includes(i.intake_status)),prep=intake.filter(i=>i.cleaning_required||i.repair_required||["cleaning","repair","assessing"].includes(i.intake_status));
+ function dateKeyFor(v:string){return new Intl.DateTimeFormat("en-CA",{timeZone:"Pacific/Auckland",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));}
+ async function add(e:FormEvent){e.preventDefault();if(!supabase)return;setSaving(true);const {error}=await supabase.from("daily_operations_tasks").insert({task_type:kind,title:title.trim(),details:details.trim()||null,assigned_to:assignee.trim()||null,task_date:date});setMessage(error?.message||"Task added.");if(!error){setTitle("");setDetails("");setAssignee("");await load();}setSaving(false);}
+ async function status(task:Task,value:Task["status"]){if(!supabase)return;setBusy(task.id);const {error}=await supabase.from("daily_operations_tasks").update({status:value,completed_at:value==="completed"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",task.id);setMessage(error?.message||"Task updated.");if(!error)await load();setBusy("");}
+ async function remove(task:Task){if(!supabase||!confirm("Delete this task?"))return;const {error}=await supabase.from("daily_operations_tasks").delete().eq("id",task.id);setMessage(error?.message||"Task deleted.");if(!error)await load();}
+ const group=(type:Task["task_type"])=>tasks.filter(t=>t.task_type===type);
+ const TaskGroup=({type,label}:{type:Task["task_type"];label:string})=><section><h3>{label}</h3>{group(type).length?group(type).map(t=><article className="daily-task-row" key={t.id}><label><input type="checkbox" checked={t.status==="completed"} disabled={busy===t.id} onChange={e=>void status(t,e.target.checked?"completed":"open")}/><span><strong>{t.title}</strong>{t.details&&<small>{t.details}</small>}{t.assigned_to&&<small>Assigned to {t.assigned_to}</small>}</span></label><select value={t.status} disabled={busy===t.id} onChange={e=>void status(t,e.target.value as Task["status"])}><option value="open">Open</option><option value="in_progress">In progress</option><option value="completed">Completed</option></select><button className="text-button" onClick={()=>void remove(t)}>×</button></article>):<p className="daily-muted">No items recorded today.</p>}</section>;
  if(!ready)return <main className="admin-page"><p>Loading Daily Operations…</p></main>;
- if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Daily Operations Overview</h1><p>{message||"Sign in through the main admin dashboard to continue."}</p><a className="button dark-button" href="/admin/">Go to admin dashboard</a></section></main>;
- return <main className="admin-page admin-orders-page">
-  <div className="admin-top"><a href="/admin/">← Dashboard</a><span>FATE &amp; FOUND · DAILY OPERATIONS</span></div>
-  <div className="admin-page-intro"><p className="eyebrow">PRIVATE ADMINISTRATION</p><h1>Daily Operations <em>Overview.</em></h1></div>
- </main>;
+ if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Daily Operations</h1><p>{message||"Sign in through the main admin dashboard first."}</p><a className="button dark-button" href="/admin/">Go to admin dashboard</a></section></main>;
+ const done=tasks.filter(t=>t.status==="completed").length,open=tasks.length-done;
+ return <main className="admin-page admin-orders-page daily-operations-page">
+ <div className="admin-top"><a href="/admin/">← Dashboard</a><span>FATE &amp; FOUND · DAILY OPERATIONS</span><button className="text-button" onClick={()=>void load()}>Refresh ↻</button></div>
+ <div className="admin-page-intro"><p className="eyebrow">PRIVATE ADMINISTRATION · {date}</p><h1>Daily Operations <em>Overview.</em></h1><p>Daily control centre for business activity, fulfilment, customer care and team responsibilities.</p></div>{message&&<p className="admin-message" role="status">{message}</p>}
+ <section className="daily-stat-grid">
+ <a className="daily-stat-card" href="/admin/orders/"><small>ORDERS TODAY</small><strong>{todayOrders.length}</strong><span>{money(todayOrders.reduce((n,o)=>n+Number(o.total||0),0))} order value</span></a>
+ <a className="daily-stat-card" href="/admin/orders/"><small>ORDERS NEEDING ACTION</small><strong>{action.length}</strong><span>Awaiting processing or fulfilment</span></a>
+ <a className="daily-stat-card" href="/admin/intake/"><small>INTAKE IN PROGRESS</small><strong>{stock.length}</strong><span>{prep.length} cleaning, repair or assessment</span></a>
+ <a className="daily-stat-card" href="/admin/shipping/"><small>SHIPPING TO DISPATCH</small><strong>{shipping.length}</strong><span>{pickup.length} click &amp; collect ready</span></a>
+ <a className="daily-stat-card" href="/admin/enquiries/"><small>OPEN ENQUIRIES</small><strong>{enquiries.length}</strong><span>Customer replies required</span></a>
+ <a className="daily-stat-card" href="/admin/returns/"><small>RETURNS TO REVIEW</small><strong>{returns.length}</strong><span>Customer requests in progress</span></a></section>
+ <section className="daily-panel"><header className="daily-panel-heading"><div><p className="eyebrow">TEAM WORKFLOW</p><h2>Today's responsibilities</h2></div><span>{done} completed · {open} outstanding</span></header>
+ <form className="daily-task-form" onSubmit={add}><label>Type<select value={kind} onChange={e=>setKind(e.target.value as Task["task_type"])}><option value="task">Daily task</option><option value="opening">Opening checklist</option><option value="closing">Closing checklist</option></select></label><label>Task<input required minLength={2} maxLength={180} value={title} onChange={e=>setTitle(e.target.value)} placeholder="What needs to be done?"/></label><label>Assigned to<input maxLength={120} value={assignee} onChange={e=>setAssignee(e.target.value)} placeholder="Team member (optional)"/></label><label>Details<input maxLength={2000} value={details} onChange={e=>setDetails(e.target.value)} placeholder="Notes or instructions"/></label><button className="button dark-button" disabled={saving}>{saving?"Adding…":"Add task"}</button></form>
+ <div className="daily-task-columns"><TaskGroup type="task" label="Daily tasks"/><TaskGroup type="opening" label="Opening checklist"/><TaskGroup type="closing" label="Closing checklist"/></div></section>
+ <section className="daily-panel"><header className="daily-panel-heading"><div><p className="eyebrow">ORDERS &amp; FULFILMENT</p><h2>Orders requiring attention</h2></div><a href="/admin/orders/">Manage orders ↗</a></header>{action.length?action.slice(0,8).map(o=><article className="daily-activity-row" key={o.id}><div><strong>{o.order_number} · {o.customer_name}</strong><small>{when(o.created_at)} · {nice(o.fulfilment_method)} · {nice(o.order_status)}</small></div><strong>{money(o.total)}</strong></article>):<p className="daily-muted">No orders waiting for processing or fulfilment.</p>}<div className="daily-subsections"><section><h3>Click &amp; collect ready</h3>{pickup.length?pickup.slice(0,5).map(o=><p key={o.id}>{o.order_number} · {o.customer_name}</p>):<p className="daily-muted">No collections ready.</p>}</section><section><h3>Mail orders to dispatch</h3>{shipping.length?shipping.slice(0,5).map(o=><p key={o.id}>{o.order_number} · {o.customer_name}</p>):<p className="daily-muted">No mail orders waiting.</p>}</section></div></section>
+ <section className="daily-panel"><header className="daily-panel-heading"><div><p className="eyebrow">STOCK PREPARATION</p><h2>Clothing intake &amp; preparation</h2></div><a href="/admin/intake/">Open clothing intake ↗</a></header>{stock.length?stock.slice(0,10).map(i=><article className="daily-activity-row" key={i.id}><div><strong>{i.item_name}</strong><small>{nice(i.intake_status)}{i.cleaning_required?" · Cleaning required":""}{i.repair_required?" · Repair required":""}</small></div><span>{when(i.created_at)}</span></article>):<p className="daily-muted">No clothing intake awaiting preparation.</p>}</section>
+ <section className="daily-two-panels"><section className="daily-panel"><header className="daily-panel-heading"><div><p className="eyebrow">CUSTOMER CARE</p><h2>Enquiries</h2></div><a href="/admin/enquiries/">View all ↗</a></header>{enquiries.length?enquiries.slice(0,6).map(e=><article className="daily-activity-row" key={e.id}><div><strong>{e.customer_name}</strong><small>{e.enquiry_type} · {nice(e.status)}</small></div><span>{when(e.created_at)}</span></article>):<p className="daily-muted">No outstanding enquiries.</p>}</section><section className="daily-panel"><header className="daily-panel-heading"><div><p className="eyebrow">RETURNS &amp; EXCHANGES</p><h2>Customer requests</h2></div><a href="/admin/returns/">View returns ↗</a></header>{returns.length?returns.slice(0,6).map(r=><article className="daily-activity-row" key={r.id}><div><strong>{r.request_number} · {r.customer_name}</strong><small>{nice(r.status)}</small></div><span>{when(r.created_at)}</span></article>):<p className="daily-muted">No open return requests.</p>}</section></section>
+ <section className="daily-panel"><header className="daily-panel-heading"><div><p className="eyebrow">END-OF-DAY REVIEW</p><h2>Daily completion summary</h2></div></header><div className="daily-completion-grid"><div><strong>{done}</strong><span>Tasks completed</span></div><div><strong>{open}</strong><span>Tasks outstanding</span></div><div><strong>{todayOrders.length}</strong><span>Orders received today</span></div><div><strong>{enquiries.length+returns.length}</strong><span>Customer cases open</span></div></div><p className="daily-muted">Tasks and checklist updates are saved against the New Zealand calendar date. Use the closing checklist to record handover items and anything needing attention tomorrow.</p></section>
+ <p className="admin-dashboard-foot">FATE &amp; FOUND · DAILY OPERATIONS · NEW ZEALAND TIME</p></main>;
 }
