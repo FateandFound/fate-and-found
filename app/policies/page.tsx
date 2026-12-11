@@ -9,8 +9,8 @@ export default function PoliciesPage() {
   return (
     <main className="site-shell policy-page">
       <header className="policy-header">
-        <a href="/fate-and-found/" aria-label="Fate & Found home">FATE &amp; FOUND</a>
-        <a href="/fate-and-found/" className="policy-back">Back to the shop ↗</a>
+        <a href="/" aria-label="Fate & Found home">FATE &amp; FOUND</a>
+        <a href="/" className="policy-back">Back to the shop ↗</a>
       </header>
 
       <section className="policy-hero">
@@ -50,7 +50,7 @@ export default function PoliciesPage() {
           <p>Your rights under New Zealand consumer law are not reduced by anything on this page. Where the Consumer Guarantees Act 1993 applies, goods must meet the applicable guarantees, including being of acceptable quality, fit for purpose and matching their description. This applies to second-hand goods sold by a business, taking their age, price, condition and any disclosed faults into account.</p>
           <p>If an item is faulty, damaged, unsafe or materially different from its description, contact us with your order number and details of the issue. Depending on the circumstances and the law, you may be entitled to a repair, replacement or refund.</p>
           <p>We do not currently offer a change-of-mind return promise. A change of mind alone does not usually create an automatic right to a refund under New Zealand law. This does not affect any rights you have when an item does not meet consumer guarantees.</p>
-          <p>You can submit a request through our <a href="/fate-and-found/returns/">returns and refunds request page</a>. Submitting a request does not automatically approve a return or issue a refund.</p>
+          <p>You can submit a request through our <a href="/returns/">returns and refunds request page</a>. Submitting a request does not automatically approve a return or issue a refund.</p>
           <p>Read more at <a href="https://www.consumerprotection.govt.nz/general-help/consumer-laws/consumer-guarantees-act" target="_blank" rel="noopener noreferrer">Consumer Protection — Consumer Guarantees Act</a> and <a href="https://www.consumerprotection.govt.nz/general-help/common-consumer-issues/change-of-mind" target="_blank" rel="noopener noreferrer">Consumer Protection — change of mind</a>.</p>
         </section>
 
@@ -77,11 +77,11 @@ export default function PoliciesPage() {
           <p className="eyebrow">NEED HELP?</p>
           <h2>Questions about an order?</h2>
           <p>Use the returns request page for an existing order issue, or contact us through our social page for general enquiries.</p>
-          <div><a className="button dark-button" href="/fate-and-found/returns/">Returns &amp; refunds ↗</a><a className="button outline-button" href="https://www.instagram.com/f.atefound/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div>
+          <div><a className="button dark-button" href="/returns/">Returns &amp; refunds ↗</a><a className="button outline-button" href="https://www.instagram.com/f.atefound/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div>
         </section>
       </div>
 
-      <footer className="policy-footer"><span>FATE &amp; FOUND · PRE-LOVED, RE-LOVED</span><a href="/fate-and-found/">Return to homepage ↑</a></footer>
+      <footer className="policy-footer"><span>FATE &amp; FOUND · PRE-LOVED, RE-LOVED</span><a href="/">Return to homepage ↑</a></footer>
     </main>
   );
 }
