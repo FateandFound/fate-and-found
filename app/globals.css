@@ -1680,3 +1680,12 @@
     grid-column: 2;
   }
 }
+
+/* Enlarge the circular homepage Founder portrait on laptop/desktop only.
+   The existing <=700px rule keeps the phone portrait at its current size. */
+@media (min-width: 701px) {
+  .founder-home-photo {
+    width: 220px;
+    height: 220px;
+  }
+}
