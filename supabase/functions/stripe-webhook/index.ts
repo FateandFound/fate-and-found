@@ -115,6 +115,48 @@ Deno.serve(async (req) => {
       return json({ received: true });
     }
 
+    // In-store QR payments use their own ledger and never create or modify website orders.
+    if (session.metadata?.payment_channel === "in_store") {
+      const paymentId = session.metadata?.in_store_payment_id;
+      if (!paymentId) return json({ received: true });
+      const { data: inStorePayment, error: inStoreLookupError } = await client
+        .from("finance_in_store_payments")
+        .select("id,payment_status,stripe_checkout_session_id")
+        .eq("id", paymentId)
+        .maybeSingle();
+      if (inStoreLookupError) throw inStoreLookupError;
+      if (!inStorePayment || inStorePayment.stripe_checkout_session_id !== session.id) {
+        return json({ received: true });
+      }
+      if (
+        event.type === "checkout.session.completed" && session.payment_status === "paid" ||
+        event.type === "checkout.session.async_payment_succeeded"
+      ) {
+        if (inStorePayment.payment_status !== "paid") {
+          const paymentIntent = typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.payment_intent?.id || null;
+          const { error } = await client.from("finance_in_store_payments").update({
+            payment_status: "paid",
+            stripe_payment_intent_id: paymentIntent,
+            paid_at: new Date().toISOString(),
+          }).eq("id", paymentId).eq("stripe_checkout_session_id", session.id);
+          if (error) throw error;
+        }
+      } else if (
+        event.type === "checkout.session.async_payment_failed" ||
+        event.type === "checkout.session.expired"
+      ) {
+        if (inStorePayment.payment_status !== "paid") {
+          const { error } = await client.from("finance_in_store_payments").update({
+            payment_status: event.type === "checkout.session.expired" ? "expired" : "failed",
+          }).eq("id", paymentId).eq("stripe_checkout_session_id", session.id);
+          if (error) throw error;
+        }
+      }
+      return json({ received: true });
+    }
+
     const orderId = session.metadata?.order_id;
     if (!orderId) return json({ received: true });
 

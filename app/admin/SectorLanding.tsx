@@ -19,6 +19,7 @@ const sectors:Record<string,Sector>={
  ]},
  "in-store-management":{title:"In-store Management",eyebrow:"PHYSICAL STORE",description:"Tools for the physical side of the business, including stock preparation and in-person operations.",tools:[
   {label:"Clothing Intake",description:"Record incoming clothing and prepare pieces for sale.",href:"/fate-and-found/admin/intake/"},
+  {label:"QR Payments",description:"Create a Stripe QR checkout for in-person purchases and monitor payment status.",href:"/fate-and-found/admin/in-store-management/"},
   {label:"Product & Stock Records",description:"View and update the central clothing inventory.",href:"/fate-and-found/admin/products/"},
   {label:"Customer Returns",description:"Manage returns and customer order adjustments.",href:"/fate-and-found/admin/returns/"},
   

@@ -20,6 +20,16 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Dependency vulnerability report
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e "const a=require('/tmp/npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name+': '+v.severity+'; direct='+v.isDirect+'; fix='+JSON.stringify(v.fixAvailable)+'; advisories='+v.via.map(x=>typeof x==='string'?x:x.title).join(' | '))"
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Supabase Edge Functions
+        run: deno check --node-modules-dir=auto supabase/functions/send-khatter-push/index.ts supabase/functions/create-in-store-payment/index.ts supabase/functions/stripe-webhook/index.ts
       - name: TypeScript type check
         run: npm run typecheck
       - name: Build static website

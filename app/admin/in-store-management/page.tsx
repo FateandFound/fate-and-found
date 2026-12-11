@@ -1,2 +1,2 @@
-import SectorLanding from "../SectorLanding";
-export default function Page(){return <SectorLanding sector="in-store-management"/>;}
+import InStorePOS from "./InStorePOS";
+export default function Page(){return <InStorePOS/>;}
