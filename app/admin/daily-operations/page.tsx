@@ -23,9 +23,9 @@ export default function DailyOperationsPage(){
   return()=>{active=false;};
  },[]);
  if(!ready)return <main className="admin-page"><p>Loading Daily Operations…</p></main>;
- if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Daily Operations Overview</h1><p>{message||"Sign in through the main admin dashboard to continue."}</p><a className="button dark-button" href="/fate-and-found/admin/">Go to admin dashboard</a></section></main>;
+ if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Daily Operations Overview</h1><p>{message||"Sign in through the main admin dashboard to continue."}</p><a className="button dark-button" href="/admin/">Go to admin dashboard</a></section></main>;
  return <main className="admin-page admin-orders-page">
-  <div className="admin-top"><a href="/fate-and-found/admin/">← Dashboard</a><span>FATE &amp; FOUND · DAILY OPERATIONS</span></div>
+  <div className="admin-top"><a href="/admin/">← Dashboard</a><span>FATE &amp; FOUND · DAILY OPERATIONS</span></div>
   <div className="admin-page-intro"><p className="eyebrow">PRIVATE ADMINISTRATION</p><h1>Daily Operations <em>Overview.</em></h1></div>
  </main>;
 }

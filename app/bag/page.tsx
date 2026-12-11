@@ -205,11 +205,11 @@ export default function ShoppingBagPage() {
   return (
     <main className="shopping-bag-page">
       <header className="bag-page-header">
-        <a href="/fate-and-found/#home" aria-label="Fate and Found home"><img src="/fate-and-found/logo.svg" alt="Fate & Found" /></a>
+        <a href="/#home" aria-label="Fate and Found home"><img src="/logo.svg" alt="Fate & Found" /></a>
         <nav aria-label="Shopping navigation">
-          <a href="/fate-and-found/#shop">CONTINUE SHOPPING</a>
-          <a href="/fate-and-found/#collections">COLLECTIONS</a>
-          <a href="/fate-and-found/#contact">CONTACT</a>
+          <a href="/#shop">CONTINUE SHOPPING</a>
+          <a href="/#collections">COLLECTIONS</a>
+          <a href="/#contact">CONTACT</a>
         </nav>
       </header>
 
@@ -229,7 +229,7 @@ export default function ShoppingBagPage() {
             <h2>Thank you for shopping pre-loved.</h2>
             <strong>{orderNumber}</strong>
             <p>Your order request has been recorded. Payment is not available yet, so this is not a completed purchase. Fate &amp; Found will contact you about payment and {form.fulfilment_method === "pickup" ? "collection" : "shipping"} arrangements.</p>
-            <a className="button dark-button" href="/fate-and-found/#shop">Continue shopping ↗</a>
+            <a className="button dark-button" href="/#shop">Continue shopping ↗</a>
           </section>
         ) : (
           <div className="bag-page-layout">
@@ -243,7 +243,7 @@ export default function ShoppingBagPage() {
                   <p className="eyebrow">NOTHING IN HERE JUST YET</p>
                   <h2>Your next favourite is waiting.</h2>
                   <p>Explore the current edit and add a one-off piece to your bag.</p>
-                  <a className="button dark-button" href="/fate-and-found/#shop">Explore the shop ↗</a>
+                  <a className="button dark-button" href="/#shop">Explore the shop ↗</a>
                 </div>
               ) : bagProducts.map((product) => (
                 <article className="bag-page-item" key={product.id}>

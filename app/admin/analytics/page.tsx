@@ -106,12 +106,12 @@ export default function SalesAnalyticsAdmin() {
   }));
 
   if (!ready) return <main className="admin-page"><p>Loading sales analytics…</p></main>;
-  if (!allowed) return <main className="admin-page"><section className="admin-login"><h1>Sales analytics</h1><p>{message || "Sign in through the main admin dashboard first."}</p><a className="button dark-button" href="/fate-and-found/admin/">Go to admin dashboard</a></section></main>;
+  if (!allowed) return <main className="admin-page"><section className="admin-login"><h1>Sales analytics</h1><p>{message || "Sign in through the main admin dashboard first."}</p><a className="button dark-button" href="/admin/">Go to admin dashboard</a></section></main>;
 
   return (
     <main className="admin-page admin-orders-page">
       <div className="admin-top">
-        <a href="/fate-and-found/admin/">← Dashboard</a>
+        <a href="/admin/">← Dashboard</a>
         <span>FATE &amp; FOUND · SALES ANALYTICS</span>
         <button className="text-button" onClick={() => void load()}>Refresh ↻</button>
       </div>
