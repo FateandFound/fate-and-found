@@ -191,13 +191,13 @@ export default function PersistenceAuditPage() {
   const failed = results.filter((item) => item.status === "failed").length;
 
   if (!supabase) {
-    return <main className="admin-page"><section className="admin-login"><h1>Storage &amp; Persistence Audit</h1><p>{supabaseConfigError || "Supabase is not configured."}</p><a className="button dark-button" href="/fate-and-found/admin/">Return to dashboard</a></section></main>;
+    return <main className="admin-page"><section className="admin-login"><h1>Storage &amp; Persistence Audit</h1><p>{supabaseConfigError || "Supabase is not configured."}</p><a className="button dark-button" href="/admin/">Return to dashboard</a></section></main>;
   }
 
   return (
     <main className="admin-page admin-orders-page">
       <div className="admin-top">
-        <a href="/fate-and-found/admin/team-hub/">← Team &amp; Administration</a>
+        <a href="/admin/team-hub/">← Team &amp; Administration</a>
         <span>FATE &amp; FOUND · SYSTEM CHECK</span>
       </div>
       <div className="admin-page-intro">
