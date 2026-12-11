@@ -1488,3 +1488,44 @@
 .founder-home-photo img{width:100%;height:100%;object-fit:cover}
 .founder-public-photo{height:520px;max-width:420px}
 @media(max-width:700px){.founder-panel-heading{align-items:flex-start;flex-direction:column}.founder-home-photo-preview{width:180px;height:180px}.founder-owner-photo-preview{height:360px}.founder-section-save>a{margin-left:0}.founder-home-photo{width:145px;height:145px}.founder-public-photo{height:380px;max-width:none}}
+
+/* Mobile admin layout: archive-style editor pages must override their desktop two-column grid. */
+@media (max-width: 850px) {
+  .admin-page {
+    overflow-x: clip;
+  }
+  .admin-content.archive-admin-content {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 38px;
+  }
+  .admin-content.archive-admin-content > .admin-editor,
+  .admin-content.archive-admin-content > .admin-inventory {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .admin-content.archive-admin-content .admin-heading {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .admin-content.archive-admin-content .admin-heading > div {
+    min-width: 0;
+  }
+  .admin-content.archive-admin-content .admin-heading h2,
+  .admin-content.archive-admin-content .archive-admin-title {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 520px) {
+  .admin-top {
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .admin-top span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
