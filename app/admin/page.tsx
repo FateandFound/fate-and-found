@@ -10,6 +10,7 @@ const primaryLinks=[
  {label:"Shipping & Fulfilment",href:"/fate-and-found/admin/shipping-fulfilment/",icon:"↗"},
  {label:"Sellers & Swaps",href:"/fate-and-found/admin/sellers-swaps-hub/",icon:"⇄"},
  {label:"Marketing",href:"/fate-and-found/admin/marketing-hub/",icon:"✳"},
+ {label:"Documents & Workspace",href:"/fate-and-found/admin/documents/",icon:"▤"},
  {label:"Reports & Analytics",href:"/fate-and-found/admin/reports-hub/",icon:"▥"},
  {label:"Team & Administration",href:"/fate-and-found/admin/team-hub/",icon:"♙"},
  {label:"Enquiries & Support",href:"/fate-and-found/admin/support-hub/",icon:"✉"}
@@ -53,6 +54,7 @@ export default function AdminDashboard(){
      <div className="admin-shortcut-grid">
       <a href="/fate-and-found/admin/website-management/"><span>01 / ONLINE STORE</span><strong>Website Management <b>↗</b></strong><small>Manage the online shop, products, customers and website settings.</small></a>
       <a href="/fate-and-found/admin/in-store-management/"><span>02 / PHYSICAL STORE</span><strong>In-store Management <b>↗</b></strong><small>Manage physical stock, clothing intake and in-store operations.</small></a>
+      <a href="/fate-and-found/admin/documents/"><span>07 / BUSINESS PRODUCTIVITY</span><strong>Documents &amp; Workspace <b>↗</b></strong><small>Create, edit, organise and share business documents.</small></a>
       <a href="/fate-and-found/admin/finance-tax/"><span>03 / MONEY</span><strong>Finance &amp; Tax <b>↗</b></strong><small>Keep income, expenses, receipts and tax records together.</small></a>
       <a href="/fate-and-found/admin/shipping-fulfilment/"><span>04 / DISPATCH</span><strong>Shipping &amp; Fulfilment <b>↗</b></strong><small>Manage postage, labels, dispatch and delivery.</small></a>
       <a href="/fate-and-found/admin/marketing-hub/"><span>05 / CUSTOMERS</span><strong>Marketing <b>↗</b></strong><small>Manage newsletters and customer communications.</small></a>
