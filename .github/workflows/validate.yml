@@ -20,6 +20,12 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Supabase Edge Functions
+        run: deno check supabase/functions/send-khatter-push/index.ts supabase/functions/create-in-store-payment/index.ts supabase/functions/stripe-webhook/index.ts
       - name: TypeScript type check
         run: npm run typecheck
       - name: Build static website
