@@ -108,7 +108,7 @@ export default function AdminPage() {
     }
     setBusy(true);
     setMessage("");
-    const redirectTo = `${window.location.origin}/fate-and-found/reset-password/`;
+    const redirectTo = `${window.location.origin}/reset-password/`;
     try {
       const {error} = await supabase.auth.resetPasswordForEmail(recoveryEmail,{redirectTo});
       if (error) setMessage(error.message);
@@ -175,14 +175,14 @@ export default function AdminPage() {
   if (!supabase) return <main className="admin-page"><section className="admin-login"><h1>Admin setup</h1><p>{supabaseConfigError || message}</p></section></main>;
 
   return <main className="admin-page">
-    <div className="admin-top"><a href="/fate-and-found/admin/">← Dashboard</a><span>FATE &amp; FOUND · PRODUCTS</span></div>
+    <div className="admin-top"><a href="/admin/">← Dashboard</a><span>FATE &amp; FOUND · PRODUCTS</span></div>
     {!signedIn ? <section className="admin-login">
       <p className="eyebrow">PRIVATE STORE MANAGEMENT</p><h1>Fate &amp; Found <em>admin.</em></h1><p>Sign in to manage products and photos.</p>
       {!recoverySent ? <><form onSubmit={signIn}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label><button type="submit" className="button dark-button" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form><button type="button" className="text-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void sendRecovery(); }} disabled={busy}>{busy ? "Please wait…" : "Forgot password? Send reset email"}</button></> : <p className="admin-hint">A reset email has been requested for {email}. Use the newest email you receive.</p>}
       {message && <p className="admin-message">{message}</p>}
     </section> : <div className="admin-content">
       <section className="admin-editor">
-        <div className="admin-heading"><div><p className="eyebrow">YOUR STORE, YOUR COLLECTION</p><h1>{editingId ? "Edit a piece" : "Add a new piece"}</h1></div><div className="admin-heading-actions"><a className="button outline-button" href="/fate-and-found/admin/">Dashboard</a><a className="button outline-button" href="/fate-and-found/admin/style-archive/">The Style Archive ↗</a><a className="button outline-button" href="/fate-and-found/admin/experience/">Homepage &amp; Theme ↗</a><button className="text-button" onClick={signOut}>Sign out</button></div></div>
+        <div className="admin-heading"><div><p className="eyebrow">YOUR STORE, YOUR COLLECTION</p><h1>{editingId ? "Edit a piece" : "Add a new piece"}</h1></div><div className="admin-heading-actions"><a className="button outline-button" href="/admin/">Dashboard</a><a className="button outline-button" href="/admin/style-archive/">The Style Archive ↗</a><a className="button outline-button" href="/admin/experience/">Homepage &amp; Theme ↗</a><button className="text-button" onClick={signOut}>Sign out</button></div></div>
         {message && <p className="admin-message" role="status">{message}</p>}
         <form className="admin-form" onSubmit={saveProduct}>
           <label>Product name<input required maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
