@@ -4,6 +4,7 @@ import {supabase,supabaseConfigError} from "@/lib/supabase";
 
 const primaryLinks=[
  {label:"Quick Access",href:"/admin/",icon:"⌂"},
+ {label:"Daily Operations",href:"/admin/daily-operations/",icon:"◷"},
  {label:"Website Management",href:"/admin/website-management/",icon:"◎"},
  {label:"In-store Management",href:"/admin/in-store-management/",icon:"▣"},
  {label:"Finance & Tax",href:"/admin/finance-tax/",icon:"＄"},
