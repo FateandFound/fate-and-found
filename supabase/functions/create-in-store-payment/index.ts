@@ -59,22 +59,24 @@ Deno.serve(async (req) => {
       created_by: authData.user.id,
     }).select("id").single();
     if (insertError) throw insertError;
-    paymentId = record.id;
+    if (!record?.id) throw new Error("Could not create the in-store payment record.");
+    const createdPaymentId: string = record.id;
+    paymentId = createdPaymentId;
 
     const site = "https://pinkfreakstudio.github.io/fate-and-found";
     const params = new URLSearchParams();
     params.set("mode", "payment");
-    params.set("success_url", site + "/admin/in-store-management/?payment=success&payment_id=" + encodeURIComponent(paymentId));
+    params.set("success_url", site + "/admin/in-store-management/?payment=success&payment_id=" + encodeURIComponent(createdPaymentId));
     params.set("cancel_url", site + "/admin/in-store-management/?payment=cancel&payment_id=" + encodeURIComponent(paymentId));
-    params.set("client_reference_id", paymentId);
+    params.set("client_reference_id", createdPaymentId);
     params.set("line_items[0][price_data][currency]", "nzd");
     params.set("line_items[0][price_data][unit_amount]", String(cents));
     params.set("line_items[0][price_data][product_data][name]", description);
     params.set("line_items[0][quantity]", "1");
     if (customerEmail) params.set("customer_email", customerEmail);
     params.set("metadata[payment_channel]", "in_store");
-    params.set("metadata[in_store_payment_id]", paymentId);
-    params.set("metadata[reference]", reference || paymentId);
+    params.set("metadata[in_store_payment_id]", createdPaymentId);
+    params.set("metadata[reference]", reference || createdPaymentId);
     params.set("payment_intent_data[metadata][payment_channel]", "in_store");
     params.set("payment_intent_data[metadata][in_store_payment_id]", paymentId);
     params.set("payment_intent_data[metadata][reference]", reference || paymentId);
@@ -91,7 +93,7 @@ Deno.serve(async (req) => {
     const { error: updateError } = await admin.from("finance_in_store_payments")
       .update({ stripe_checkout_session_id: session.id }).eq("id", paymentId);
     if (updateError) throw updateError;
-    return json({ paymentId, checkoutUrl: session.url, amount: cents / 100 });
+    return json({ paymentId: createdPaymentId, checkoutUrl: session.url, amount: cents / 100 });
   } catch (error) {
     if (paymentId) {
       const url = Deno.env.get("SUPABASE_URL");
