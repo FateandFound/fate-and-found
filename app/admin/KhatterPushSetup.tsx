@@ -3,11 +3,11 @@
 import {useEffect,useState} from "react";
 import {supabase} from "@/lib/supabase";
 
-function decodeKey(value:string):Uint8Array {
+function decodeKey(value:string):ArrayBuffer {
   const padding="=".repeat((4-value.length%4)%4);
   const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
   const raw=atob(base64);
-  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+  return Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer as ArrayBuffer;
 }
 
 export default function KhatterPushSetup(){
