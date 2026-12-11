@@ -93,12 +93,12 @@ export default function CustomersAdmin() {
   const paidRevenue = orders.reduce((sum, order) => sum + (order.payment_status === "paid" ? Number(order.total) : 0), 0);
 
   if (!ready) return <main className="admin-page"><p>Loading customers…</p></main>;
-  if (!allowed) return <main className="admin-page"><section className="admin-login"><h1>Customers</h1><p>{message || "Sign in through the main admin dashboard first."}</p><a className="button dark-button" href="/fate-and-found/admin/">Go to admin dashboard</a></section></main>;
+  if (!allowed) return <main className="admin-page"><section className="admin-login"><h1>Customers</h1><p>{message || "Sign in through the main admin dashboard first."}</p><a className="button dark-button" href="/admin/">Go to admin dashboard</a></section></main>;
 
   return (
     <main className="admin-page admin-orders-page">
       <div className="admin-top">
-        <a href="/fate-and-found/admin/">← Dashboard</a>
+        <a href="/admin/">← Dashboard</a>
         <span>FATE &amp; FOUND · CUSTOMERS</span>
         <button className="text-button" onClick={() => void load()}>Refresh ↻</button>
       </div>
