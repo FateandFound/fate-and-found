@@ -39,7 +39,7 @@ export default function KhatterPushSetup(){
  }
 
  useEffect(()=>{
-  if(typeof window==="undefined")return;
+  if(typeof window==="undefined"||!("Notification" in window))return;
   if(Notification.permission==="denied"){setState("denied");return;}
   if(Notification.permission==="granted"&&publicKey){void subscribe();return;}
   setState("ready");
