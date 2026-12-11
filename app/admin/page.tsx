@@ -61,6 +61,11 @@ export default function AdminDashboard(){
       <a href="/fate-and-found/admin/reports-hub/"><span>06 / PERFORMANCE</span><strong>Reports &amp; Analytics <b>↗</b></strong><small>Review sales, stock and business performance.</small></a>
      </div>
     </section>
+    <section className="admin-dashboard-operations-entry" aria-label="Daily operations">
+     <a className="admin-operations-button" href="/fate-and-found/admin/daily-operations/">
+      <span>Daily Operations Overview</span><b aria-hidden="true">↗</b>
+     </a>
+    </section>
     <footer className="admin-dashboard-foot">FATE &amp; FOUND · PRIVATE ADMINISTRATION</footer>
    </div>
   </section>
