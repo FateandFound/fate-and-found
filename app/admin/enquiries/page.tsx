@@ -11,8 +11,8 @@ export default function EnquiriesAdmin(){
  async function updateStatus(item:Enquiry,status:Enquiry["status"]){if(!supabase)return;setBusy(item.id);setMessage("");const {error}=await supabase.from("customer_enquiries").update({status,updated_at:new Date().toISOString()}).eq("id",item.id);if(error)setMessage(error.message);else{setMessage("Enquiry status updated.");await load();}setBusy("");}
  const shown=filter==="active"?items.filter(x=>x.status!=="resolved"):filter==="all"?items:items.filter(x=>x.status==="resolved");
  if(!ready)return <main className="admin-page"><p>Loading enquiries…</p></main>;
- if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Customer enquiries</h1><p>{message||"Sign in through the main admin dashboard first."}</p><a className="button dark-button" href="/fate-and-found/admin/">Go to admin dashboard</a></section></main>;
- return <main className="admin-page admin-orders-page"><div className="admin-top"><a href="/fate-and-found/admin/">← Dashboard</a><span>FATE &amp; FOUND · CUSTOMER ENQUIRIES</span><button className="text-button" onClick={()=>void load()}>Refresh ↻</button></div>
+ if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Customer enquiries</h1><p>{message||"Sign in through the main admin dashboard first."}</p><a className="button dark-button" href="/admin/">Go to admin dashboard</a></section></main>;
+ return <main className="admin-page admin-orders-page"><div className="admin-top"><a href="/admin/">← Dashboard</a><span>FATE &amp; FOUND · CUSTOMER ENQUIRIES</span><button className="text-button" onClick={()=>void load()}>Refresh ↻</button></div>
  <div className="admin-page-intro"><p className="eyebrow">CUSTOMER CARE</p><h1>Customer <em>enquiries.</em></h1><p>Every message submitted through the website, kept together in one place.</p></div>
  {message&&<p className="admin-message" role="status">{message}</p>}
  <div className="admin-order-summary"><span>{items.length} total enquiries</span><span>{items.filter(x=>x.status==="new").length} new</span><span>{items.filter(x=>x.status==="in_progress").length} in progress</span><span>{items.filter(x=>x.status==="resolved").length} resolved</span></div>
@@ -24,6 +24,6 @@ export default function EnquiriesAdmin(){
  <div className="admin-enquiry-message">{item.message}</div>
  <div className="admin-enquiry-controls"><label>ENQUIRY STATUS<select value={item.status} disabled={busy===item.id} onChange={e=>void updateStatus(item,e.target.value as Enquiry["status"])}><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><a className="text-button" href={"mailto:"+item.customer_email+"?subject="+encodeURIComponent("Re: Fate & Found enquiry — "+item.enquiry_type)}>Reply by email ↗</a></div>
  </article>)}</div>}
- <div className="admin-enquiry-archive-link"><a className="button dark-button" href="/fate-and-found/admin/enquiries/archive/">Enquiry archive.</a></div>
+ <div className="admin-enquiry-archive-link"><a className="button dark-button" href="/admin/enquiries/archive/">Enquiry archive.</a></div>
  <p className="admin-dashboard-foot">CUSTOMER CARE · PRIVATE ENQUIRY RECORDS</p></main>;
 }
