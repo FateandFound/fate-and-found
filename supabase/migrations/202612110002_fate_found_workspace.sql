@@ -52,10 +52,7 @@ create policy "Workspace documents can be deleted by owner"
 drop policy if exists "Workspace shares visible to owner or recipient" on public.workspace_document_shares;
 create policy "Workspace shares visible to owner or recipient"
   on public.workspace_document_shares for select to authenticated
-  using (user_id = auth.uid() or exists (
-    select 1 from public.workspace_documents d
-    where d.id = document_id and d.owner_id = auth.uid()
-  ));
+  using (user_id = auth.uid() or created_by = auth.uid());
 drop policy if exists "Workspace owners can manage shares" on public.workspace_document_shares;
 create policy "Workspace owners can manage shares"
   on public.workspace_document_shares for all to authenticated
