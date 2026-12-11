@@ -29,3 +29,18 @@ values (1, '{
 on conflict (id) do nothing;
 grant select on public.founder_story to anon, authenticated;
 grant insert, update, delete on public.founder_story to authenticated;
+
+-- Public founder portraits are stored separately from product inventory.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('founder-photos', 'founder-photos', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+drop policy if exists "Admins upload founder photos" on storage.objects;
+create policy "Admins upload founder photos" on storage.objects for insert to authenticated
+with check (bucket_id = 'founder-photos' and public.is_fate_found_admin());
+drop policy if exists "Admins update founder photos" on storage.objects;
+create policy "Admins update founder photos" on storage.objects for update to authenticated
+using (bucket_id = 'founder-photos' and public.is_fate_found_admin())
+with check (bucket_id = 'founder-photos' and public.is_fate_found_admin());
+drop policy if exists "Admins delete founder photos" on storage.objects;
+create policy "Admins delete founder photos" on storage.objects for delete to authenticated
+using (bucket_id = 'founder-photos' and public.is_fate_found_admin());
