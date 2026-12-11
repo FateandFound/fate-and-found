@@ -19,11 +19,9 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
-  const target = new URL(data.url || "/fate-and-found/admin/", self.location.origin);
-  if (event.action === "decline" && data.callId) {
-    target.searchParams.set("declineCall", data.callId);
-  } else if (data.callId) {
-    target.searchParams.set("acceptCall", data.callId);
+  const target = new URL("/fate-and-found/admin/", self.location.origin);
+  if (data.callId) {
+    target.searchParams.set(event.action === "decline" ? "declineCall" : "acceptCall", data.callId);
   }
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
