@@ -169,6 +169,8 @@ export default function KhatterCalls({members,uid,request,compact=false}:{member
    const row=await supabase.from("team_calls").insert({caller_id:uid,callee_id:targetId,call_type:callKind,status:"ringing"}).select("id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at").single();
    if(row.error)throw row.error;
    const call=row.data as CallRow;activeRef.current=call;setActive(call);setIncoming(null);setStatusText("Calling "+personName(targetId)+"…");
+   // Push delivery is best-effort: the in-dashboard call continues if push is unavailable.
+   void supabase.functions.invoke("send-khatter-push",{body:{callId:call.id}});
    const connection=makePeer(call,targetId,stream,iceServers);
    const offer=await connection.createOffer();await connection.setLocalDescription(offer);
    await sendSignal(call,targetId,"offer",offer);
@@ -196,11 +198,17 @@ export default function KhatterCalls({members,uid,request,compact=false}:{member
  useEffect(()=>{
   if(!incoming||active)return;
   const params=new URLSearchParams(window.location.search);
-  if(params.get("acceptCall")!==incoming.id)return;
-  params.delete("acceptCall");
+  const acceptId=params.get("acceptCall");
+  const declineId=params.get("declineCall");
+  if(acceptId!==incoming.id&&declineId!==incoming.id)return;
+  params.delete("acceptCall");params.delete("declineCall");
   const query=params.toString();
   window.history.replaceState({}, "", window.location.pathname+(query?"?"+query:"")+window.location.hash);
-  void acceptCall();
+  if(acceptId===incoming.id)void acceptCall();
+  else if(supabase){
+   void supabase.from("team_calls").update({status:"declined",ended_at:new Date().toISOString()}).eq("id",incoming.id);
+   setIncoming(null);
+  }
  },[incoming?.id,active?.id]);
 
  async function declineCall(){
