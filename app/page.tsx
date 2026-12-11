@@ -72,6 +72,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!supabase) return;
+    supabase.from("founder_story").select("content").eq("id",1).eq("is_published",true).maybeSingle().then(({data}) => { if(data?.content) setFounderPreview(data.content as {founder_name:string;founder_title:string;founder_photo:string;intro:string}); });
     Promise.all([
       supabase.from("site_experience_settings").select("theme,sparkles_enabled,music_enabled,youtube_playlist_url").eq("id",1).maybeSingle(),
       supabase.from("homepage_videos").select("id,title,caption,video_url,video_type").eq("is_published",true).order("display_order",{ascending:true}).order("created_at",{ascending:false}),
