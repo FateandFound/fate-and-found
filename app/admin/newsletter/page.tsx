@@ -38,7 +38,7 @@ export default function NewsletterAdmin(){
   for(let i=0;i<recipients.length;i++){
    const recipient=recipients[i];
    setProgress("Sending "+(i+1)+" of "+recipients.length+" · "+recipient.email);
-   const unsubscribeUrl=window.location.origin+"/fate-and-found/newsletter/unsubscribe/?token="+encodeURIComponent(recipient.unsubscribe_token);
+   const unsubscribeUrl=window.location.origin+"/newsletter/unsubscribe/?token="+encodeURIComponent(recipient.unsubscribe_token);
    try{
     await emailjs.send(serviceId,templateId,{to_email:recipient.email,customer_email:recipient.email,subject:subject.trim(),message:message.trim(),unsubscribe_url:unsubscribeUrl,customer_name:"there"},{publicKey});
     sent++;
@@ -52,8 +52,8 @@ export default function NewsletterAdmin(){
  }
  const active=subscribers.filter(s=>s.status==="active").length;
  if(!ready)return <main className="admin-page"><p>Loading newsletter manager…</p></main>;
- if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Newsletter manager</h1><p>Sign in through the main admin dashboard first.</p><a className="button dark-button" href="/fate-and-found/admin/">Go to admin dashboard</a></section></main>;
- return <main className="admin-page admin-orders-page"><div className="admin-top"><a href="/fate-and-found/admin/">← Dashboard</a><span>FATE &amp; FOUND · CUSTOMER NEWSLETTER</span><button className="text-button" onClick={()=>void load()}>Refresh ↻</button></div>
+ if(!allowed)return <main className="admin-page"><section className="admin-login"><h1>Newsletter manager</h1><p>Sign in through the main admin dashboard first.</p><a className="button dark-button" href="/admin/">Go to admin dashboard</a></section></main>;
+ return <main className="admin-page admin-orders-page"><div className="admin-top"><a href="/admin/">← Dashboard</a><span>FATE &amp; FOUND · CUSTOMER NEWSLETTER</span><button className="text-button" onClick={()=>void load()}>Refresh ↻</button></div>
   <div className="admin-page-intro"><p className="eyebrow">CUSTOMER COMMUNICATIONS</p><h1>Newsletter <em>studio.</em></h1><p>Manage opted-in customers and send updates about new arrivals, restocks, swaps and store news.</p></div>
   {notice&&<p className="admin-message" role="status">{notice}</p>}
   <section className="admin-stat-grid newsletter-admin-stats"><article><span>ACTIVE SUBSCRIBERS</span><strong>{active}</strong><small>Customers who can receive marketing emails</small></article><article><span>TOTAL SIGN-UPS</span><strong>{subscribers.length}</strong><small>Including unsubscribed customers</small></article><article><span>CAMPAIGNS SENT</span><strong>{campaigns.length}</strong><small>Recent campaign records</small></article></section>
