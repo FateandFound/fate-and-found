@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     params.set("metadata[reference]", reference || createdPaymentId);
     params.set("payment_intent_data[metadata][payment_channel]", "in_store");
     params.set("payment_intent_data[metadata][in_store_payment_id]", createdPaymentId);
-    params.set("payment_intent_data[metadata][reference]", reference || paymentId);
+    params.set("payment_intent_data[metadata][reference]", reference || createdPaymentId);
 
     const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
