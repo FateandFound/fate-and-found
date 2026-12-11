@@ -3,17 +3,17 @@ import {Fragment,useEffect,useState} from "react";
 import {supabase,supabaseConfigError} from "@/lib/supabase";
 
 const primaryLinks=[
- {label:"Quick Access",href:"/fate-and-found/admin/",icon:"⌂"},
- {label:"Website Management",href:"/fate-and-found/admin/website-management/",icon:"◎"},
- {label:"In-store Management",href:"/fate-and-found/admin/in-store-management/",icon:"▣"},
- {label:"Finance & Tax",href:"/fate-and-found/admin/finance-tax/",icon:"＄"},
- {label:"Shipping & Fulfilment",href:"/fate-and-found/admin/shipping-fulfilment/",icon:"↗"},
- {label:"Sellers & Swaps",href:"/fate-and-found/admin/sellers-swaps-hub/",icon:"⇄"},
- {label:"Marketing",href:"/fate-and-found/admin/marketing-hub/",icon:"✳"},
- {label:"Documents & Workspace",href:"/fate-and-found/admin/documents/",icon:"▤"},
- {label:"Reports & Analytics",href:"/fate-and-found/admin/reports-hub/",icon:"▥"},
- {label:"Team & Administration",href:"/fate-and-found/admin/team-hub/",icon:"♙"},
- {label:"Enquiries & Support",href:"/fate-and-found/admin/support-hub/",icon:"✉"}
+ {label:"Quick Access",href:"/admin/",icon:"⌂"},
+ {label:"Website Management",href:"/admin/website-management/",icon:"◎"},
+ {label:"In-store Management",href:"/admin/in-store-management/",icon:"▣"},
+ {label:"Finance & Tax",href:"/admin/finance-tax/",icon:"＄"},
+ {label:"Shipping & Fulfilment",href:"/admin/shipping-fulfilment/",icon:"↗"},
+ {label:"Sellers & Swaps",href:"/admin/sellers-swaps-hub/",icon:"⇄"},
+ {label:"Marketing",href:"/admin/marketing-hub/",icon:"✳"},
+ {label:"Documents & Workspace",href:"/admin/documents/",icon:"▤"},
+ {label:"Reports & Analytics",href:"/admin/reports-hub/",icon:"▥"},
+ {label:"Team & Administration",href:"/admin/team-hub/",icon:"♙"},
+ {label:"Enquiries & Support",href:"/admin/support-hub/",icon:"✉"}
 ];
 export default function AdminDashboard(){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[signedIn,setSignedIn]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[showPassword,setShowPassword]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
@@ -32,16 +32,16 @@ export default function AdminDashboard(){
  async function signOut(){if(supabase){const {data}=await supabase.auth.getUser();if(data.user){const {data:latest}=await supabase.from("admin_login_history").select("id").eq("user_id",data.user.id).order("logged_in_at",{ascending:false}).limit(1).maybeSingle();if(latest)await supabase.from("admin_login_history").update({last_seen_at:null}).eq("id",latest.id).eq("user_id",data.user.id);}await supabase.auth.signOut();}setAllowed(false);setSignedIn(false);setMessage("You have signed out.");}
  if(!ready)return <main className="admin-page"><p>Loading dashboard…</p></main>;
  if(!supabase)return <main className="admin-page"><section className="admin-login"><h1>Admin setup</h1><p>{message}</p></section></main>;
- if(!signedIn||!allowed)return <main className="admin-page"><div className="admin-top"><a href="/fate-and-found/">← Back to shop</a><span>FATE &amp; FOUND · ADMIN</span></div><section className="admin-login"><p className="eyebrow">PRIVATE STORE MANAGEMENT</p><h1>Fate &amp; Found <em>admin.</em></h1><p>Sign in to manage your store.</p>{!signedIn?<form onSubmit={signIn}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<div className="admin-password-field"><input type={showPassword?"text":"password"} required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/><button type="button" className="admin-password-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword}>{showPassword?"Hide":"Show"}</button></div></label><button className="button dark-button" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>:<button className="button outline-button" onClick={signOut}>Sign out</button>}{message&&<p className="admin-message" role="status">{message}</p>}</section></main>;
+ if(!signedIn||!allowed)return <main className="admin-page"><div className="admin-top"><a href="/">← Back to shop</a><span>FATE &amp; FOUND · ADMIN</span></div><section className="admin-login"><p className="eyebrow">PRIVATE STORE MANAGEMENT</p><h1>Fate &amp; Found <em>admin.</em></h1><p>Sign in to manage your store.</p>{!signedIn?<form onSubmit={signIn}><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<div className="admin-password-field"><input type={showPassword?"text":"password"} required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/><button type="button" className="admin-password-toggle" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword}>{showPassword?"Hide":"Show"}</button></div></label><button className="button dark-button" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>:<button className="button outline-button" onClick={signOut}>Sign out</button>}{message&&<p className="admin-message" role="status">{message}</p>}</section></main>;
  return <main className={`admin-page admin-dashboard-page admin-dashboard-wide ${sidebarCollapsed?"admin-sidebar-collapsed":""}`}>
   <aside className="admin-sidebar">
-   <details className="admin-sidebar-account"><summary className="admin-sidebar-brand"><span className="admin-sidebar-monogram">F&amp;F</span><span className="admin-sidebar-brand-copy"><strong>Fate &amp; Found</strong><small>PRIVATE ADMINISTRATION</small></span><span className="admin-sidebar-chevron">⌄</span></summary><nav aria-label="Private administration account"><a href="/fate-and-found/admin/account/">My account &amp; profile</a><a href="/fate-and-found/admin/founder-story/">Founder &amp; Our Story</a><a href="/fate-and-found/admin/account/#password">Password &amp; security</a></nav></details>
+   <details className="admin-sidebar-account"><summary className="admin-sidebar-brand"><span className="admin-sidebar-monogram">F&amp;F</span><span className="admin-sidebar-brand-copy"><strong>Fate &amp; Found</strong><small>PRIVATE ADMINISTRATION</small></span><span className="admin-sidebar-chevron">⌄</span></summary><nav aria-label="Private administration account"><a href="/admin/account/">My account &amp; profile</a><a href="/admin/founder-story/">Founder &amp; Our Story</a><a href="/admin/account/#password">Password &amp; security</a></nav></details>
    <div className="admin-sidebar-caption">WORKSPACE</div>
    <nav className="admin-sidebar-nav" aria-label="Main administration">
     {primaryLinks.map(link=><Fragment key={link.label}>{link.label==="Team & Administration"&&<div className="admin-sidebar-divider" aria-hidden="true"/>}<a href={link.href} className={link.label==="Quick Access"?"is-current":""} title={sidebarCollapsed?link.label:undefined}><span className="admin-sidebar-icon" aria-hidden="true">{link.icon}</span><span className="admin-sidebar-label">{link.label}</span></a></Fragment>)}
    </nav>
    <div className="admin-sidebar-divider"/>
-   <div className="admin-sidebar-bottom"><a href="/fate-and-found/admin/login-history/"><span className="admin-sidebar-icon">◷</span><span className="admin-sidebar-label">Login history</span></a><a href="/fate-and-found/" title={sidebarCollapsed?"View storefront":undefined}><span className="admin-sidebar-icon">↗</span><span className="admin-sidebar-label">View storefront</span></a><button type="button" onClick={toggleSidebar}><span className="admin-sidebar-icon">{sidebarCollapsed?"»":"«"}</span><span className="admin-sidebar-label">Collapse sidebar</span></button></div>
+   <div className="admin-sidebar-bottom"><a href="/admin/login-history/"><span className="admin-sidebar-icon">◷</span><span className="admin-sidebar-label">Login history</span></a><a href="/" title={sidebarCollapsed?"View storefront":undefined}><span className="admin-sidebar-icon">↗</span><span className="admin-sidebar-label">View storefront</span></a><button type="button" onClick={toggleSidebar}><span className="admin-sidebar-icon">{sidebarCollapsed?"»":"«"}</span><span className="admin-sidebar-label">Collapse sidebar</span></button></div>
   </aside>
   <section className="admin-dashboard-main">
    <header className="admin-dashboard-top"><div><span className="admin-top-kicker">FATE &amp; FOUND</span><span className="admin-top-divider">/</span><span>QUICK ACCESS</span></div><button className="text-button" onClick={signOut}>Sign out</button></header>
@@ -52,17 +52,17 @@ export default function AdminDashboard(){
     <section className="admin-dashboard-shortcuts">
      <div className="admin-section-heading"><p className="eyebrow">QUICK ACCESS</p><h2>Choose where you want to work</h2></div>
      <div className="admin-shortcut-grid">
-      <a href="/fate-and-found/admin/website-management/"><span>01 / ONLINE STORE</span><strong>Website Management <b>↗</b></strong><small>Manage the online shop, products, customers and website settings.</small></a>
-      <a href="/fate-and-found/admin/in-store-management/"><span>02 / PHYSICAL STORE</span><strong>In-store Management <b>↗</b></strong><small>Manage physical stock, clothing intake and in-store operations.</small></a>
-      <a href="/fate-and-found/admin/documents/"><span>07 / BUSINESS PRODUCTIVITY</span><strong>Documents &amp; Workspace <b>↗</b></strong><small>Create, edit, organise and share business documents.</small></a>
-      <a href="/fate-and-found/admin/finance-tax/"><span>03 / MONEY</span><strong>Finance &amp; Tax <b>↗</b></strong><small>Keep income, expenses, receipts and tax records together.</small></a>
-      <a href="/fate-and-found/admin/shipping-fulfilment/"><span>04 / DISPATCH</span><strong>Shipping &amp; Fulfilment <b>↗</b></strong><small>Manage postage, labels, dispatch and delivery.</small></a>
-      <a href="/fate-and-found/admin/marketing-hub/"><span>05 / CUSTOMERS</span><strong>Marketing <b>↗</b></strong><small>Manage newsletters and customer communications.</small></a>
-      <a href="/fate-and-found/admin/reports-hub/"><span>06 / PERFORMANCE</span><strong>Reports &amp; Analytics <b>↗</b></strong><small>Review sales, stock and business performance.</small></a>
+      <a href="/admin/website-management/"><span>01 / ONLINE STORE</span><strong>Website Management <b>↗</b></strong><small>Manage the online shop, products, customers and website settings.</small></a>
+      <a href="/admin/in-store-management/"><span>02 / PHYSICAL STORE</span><strong>In-store Management <b>↗</b></strong><small>Manage physical stock, clothing intake and in-store operations.</small></a>
+      <a href="/admin/documents/"><span>07 / BUSINESS PRODUCTIVITY</span><strong>Documents &amp; Workspace <b>↗</b></strong><small>Create, edit, organise and share business documents.</small></a>
+      <a href="/admin/finance-tax/"><span>03 / MONEY</span><strong>Finance &amp; Tax <b>↗</b></strong><small>Keep income, expenses, receipts and tax records together.</small></a>
+      <a href="/admin/shipping-fulfilment/"><span>04 / DISPATCH</span><strong>Shipping &amp; Fulfilment <b>↗</b></strong><small>Manage postage, labels, dispatch and delivery.</small></a>
+      <a href="/admin/marketing-hub/"><span>05 / CUSTOMERS</span><strong>Marketing <b>↗</b></strong><small>Manage newsletters and customer communications.</small></a>
+      <a href="/admin/reports-hub/"><span>06 / PERFORMANCE</span><strong>Reports &amp; Analytics <b>↗</b></strong><small>Review sales, stock and business performance.</small></a>
      </div>
     </section>
     <section className="admin-dashboard-operations-entry" aria-label="Daily operations">
-     <a className="admin-operations-button" href="/fate-and-found/admin/daily-operations/">
+     <a className="admin-operations-button" href="/admin/daily-operations/">
       <span>Daily Operations Overview</span><b aria-hidden="true">↗</b>
      </a>
     </section>
