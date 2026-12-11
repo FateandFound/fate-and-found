@@ -33,7 +33,7 @@ export default function CustomerAccountPage() {
     if (!user) { setUserEmail(""); setOrders([]); setSessionReady(true); return; }
     setUserEmail(user.email || "");
     if (new URLSearchParams(window.location.search).get("returnTo") === "checkout") {
-      window.location.href = "/fate-and-found/?checkout=1";
+      window.location.href = "/?checkout=1";
       return;
     }
     const [{ data: profile }, { data: orderRows, error: orderError }] = await Promise.all([
@@ -63,7 +63,7 @@ export default function CustomerAccountPage() {
     try {
       if (mode === "signup") {
         if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
-        const redirectTo = window.location.origin + "/fate-and-found/account/" + (new URLSearchParams(window.location.search).get("returnTo") === "checkout" ? "?returnTo=checkout" : "");
+        const redirectTo = window.location.origin + "/account/" + (new URLSearchParams(window.location.search).get("returnTo") === "checkout" ? "?returnTo=checkout" : "");
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -82,7 +82,7 @@ export default function CustomerAccountPage() {
         setMessage("You are now logged in.");
         await loadAccount();
         if (new URLSearchParams(window.location.search).get("returnTo") === "checkout") {
-          window.location.href = "/fate-and-found/?checkout=1";
+          window.location.href = "/?checkout=1";
           return;
         }
       }
@@ -118,8 +118,8 @@ export default function CustomerAccountPage() {
 
   return <main className="customer-account-page">
     <header className="customer-account-header">
-      <a href="/fate-and-found/">FATE &amp; FOUND</a>
-      <a href="/fate-and-found/">← Back to shop</a>
+      <a href="/">FATE &amp; FOUND</a>
+      <a href="/">← Back to shop</a>
     </header>
     <section className="customer-account-panel">
       <p className="eyebrow">FATE &amp; FOUND · CUSTOMER ACCOUNT</p>
@@ -147,12 +147,12 @@ export default function CustomerAccountPage() {
           <label>PASSWORD<input required type="password" minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label>
           <button className="button dark-button" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Log in"}</button>
         </form>
-        {mode === "login" && <a className="customer-forgot-password" href="/fate-and-found/forgot-password/">Forgot your password?</a>}
+        {mode === "login" && <a className="customer-forgot-password" href="/forgot-password/">Forgot your password?</a>}
         <div className="customer-account-switch"><button type="button" onClick={()=>{setMode(mode === "login" ? "signup" : "login");setError("");setMessage("");}}>{mode === "login" ? "New to Fate & Found? Create an account" : "Already have an account? Log in"}</button></div>
       </>}
       {message && <p className="customer-account-message" role="status">{message}</p>}
       {error && <p className="customer-account-error" role="alert">{error}</p>}
     </section>
-    <footer className="customer-account-footer"><a href="/fate-and-found/">Continue shopping</a><span>PRE-LOVED · RE-LOVED</span></footer>
+    <footer className="customer-account-footer"><a href="/">Continue shopping</a><span>PRE-LOVED · RE-LOVED</span></footer>
   </main>;
 }
