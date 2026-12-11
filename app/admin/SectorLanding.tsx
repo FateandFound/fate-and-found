@@ -42,6 +42,7 @@ const sectors:Record<string,Sector>={
   {label:"Clothing Intake",description:"Record clothing received from sellers.",href:"/fate-and-found/admin/intake/"},
   {label:"Swap Token System",description:"Token claiming and balance management still need to be implemented; use this area for current seller and swap records.",href:"/fate-and-found/admin/sellers-swaps/",tag:"In progress"}
  ]},
+ "documents":{title:"Documents & Workspace",eyebrow:"BUSINESS PRODUCTIVITY",description:"Create, organise and collaborate on company documents.",tools:[{label:"Open Workspace",description:"Create and edit business documents, plans, reports and procedures.",href:"/fate-and-found/admin/documents/"}]},
  "marketing-hub":{title:"Marketing",eyebrow:"CUSTOMER ENGAGEMENT",description:"Manage customer communications, newsletters and promotional content.",tools:[
   {label:"Customer Newsletter",description:"Manage subscribers and new-arrival email campaigns.",href:"/fate-and-found/admin/newsletter/"},
   {label:"Notifications",description:"Review and manage admin notifications.",href:"/fate-and-found/admin/notifications/"},
@@ -67,7 +68,7 @@ const sectors:Record<string,Sector>={
   {label:"Customer Records",description:"Find customer details when following up.",href:"/fate-and-found/admin/customers/"}
  ]}
 };
-const nav=[["Quick Access","/fate-and-found/admin/","⌂"],["Website Management","/fate-and-found/admin/website-management/","◎"],["In-store Management","/fate-and-found/admin/in-store-management/","▣"],["Finance & Tax","/fate-and-found/admin/finance-tax/","＄"],["Shipping & Fulfilment","/fate-and-found/admin/shipping-fulfilment/","↗"],["Sellers & Swaps","/fate-and-found/admin/sellers-swaps-hub/","⇄"],["Marketing","/fate-and-found/admin/marketing-hub/","✳"],["Reports & Analytics","/fate-and-found/admin/reports-hub/","▥"],["Team & Administration","/fate-and-found/admin/team-hub/","♙"],["Enquiries & Support","/fate-and-found/admin/support-hub/","✉"]];
+const nav=[["Quick Access","/fate-and-found/admin/","⌂"],["Website Management","/fate-and-found/admin/website-management/","◎"],["In-store Management","/fate-and-found/admin/in-store-management/","▣"],["Finance & Tax","/fate-and-found/admin/finance-tax/","＄"],["Shipping & Fulfilment","/fate-and-found/admin/shipping-fulfilment/","↗"],["Sellers & Swaps","/fate-and-found/admin/sellers-swaps-hub/","⇄"],["Marketing","/fate-and-found/admin/marketing-hub/","✳"],["Documents & Workspace","/fate-and-found/admin/documents/","▤"],["Reports & Analytics","/fate-and-found/admin/reports-hub/","▥"],["Team & Administration","/fate-and-found/admin/team-hub/","♙"],["Enquiries & Support","/fate-and-found/admin/support-hub/","✉"]];
 export default function SectorLanding({sector}:{sector:string}){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[message,setMessage]=useState("");
  const data=sectors[sector];
