@@ -19,7 +19,7 @@ export default function ForgotPasswordPage() {
     setMessage("");
     setError("");
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: window.location.origin + "/fate-and-found/reset-password/"
+      redirectTo: window.location.origin + "/reset-password/"
     });
     setBusy(false);
     if (resetError) setError(resetError.message);
@@ -29,8 +29,8 @@ export default function ForgotPasswordPage() {
   return (
     <main className="customer-account-page">
       <header className="customer-account-header">
-        <a href="/fate-and-found/">FATE &amp; FOUND</a>
-        <a href="/fate-and-found/account/">← Back to login</a>
+        <a href="/">FATE &amp; FOUND</a>
+        <a href="/account/">← Back to login</a>
       </header>
       <section className="customer-account-panel">
         <p className="eyebrow">FATE &amp; FOUND · ACCOUNT SECURITY</p>
@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
         {message && <p className="customer-account-message" role="status">{message}</p>}
         {error && <p className="customer-account-error" role="alert">{error}</p>}
       </section>
-      <footer className="customer-account-footer"><a href="/fate-and-found/account/">Return to login</a><span>PRE-LOVED · RE-LOVED</span></footer>
+      <footer className="customer-account-footer"><a href="/account/">Return to login</a><span>PRE-LOVED · RE-LOVED</span></footer>
     </main>
   );
 }
