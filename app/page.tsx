@@ -245,7 +245,7 @@ export default function Home() {
     <div className="announcement">PRE-LOVED, RE-LOVED <span>✳</span> A MORE THOUGHTFUL WAY TO FIND YOUR NEXT FAVOURITE</div>
     <header className="site-header">
       <a className="logo-link" href="#home" aria-label="Fate and Found home"><img src="/fate-and-found/logo.svg" alt="Fate & Found — Op Shopping, Swap Shop System"/></a>
-      <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#collections">Collections</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="/fate-and-found/style-archive/">The Style Archive</a><a href="#contact">Contact</a><a href="/fate-and-found/meet-the-founder/">Meet the Founder</a></nav>
+      <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#collections">Collections</a><a href="#swap">Swap shop</a><a href="#about">Our story</a><a href="/fate-and-found/style-archive/">The Style Archive</a><a href="#contact">Contact</a><a href="/fate-and-found/meet-the-founder/">Our Story</a></nav>
       <div className="header-actions"><a className="header-account-link" href="/fate-and-found/account/">{customerSignedIn ? "My account" : "Log in"}</a><button onClick={() => setPanel("saved")}>♡ <span>Saved ({saved.length})</span></button><a className="header-bag-link" href="/fate-and-found/bag/" aria-live="polite">Bag ({bagCount})</a></div>
     </header>
 
