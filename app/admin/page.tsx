@@ -5,6 +5,7 @@ import {supabase,supabaseConfigError} from "@/lib/supabase";
 const primaryLinks=[
  {label:"Quick Access",href:"/fate-and-found/admin/",icon:"⌂"},
  {label:"Website Management",href:"/fate-and-found/admin/website-management/",icon:"◎"},
+ {label:"Founder & Our Story",href:"/fate-and-found/admin/founder-story/",icon:"✧"},
  {label:"In-store Management",href:"/fate-and-found/admin/in-store-management/",icon:"▣"},
  {label:"Finance & Tax",href:"/fate-and-found/admin/finance-tax/",icon:"＄"},
  {label:"Shipping & Fulfilment",href:"/fate-and-found/admin/shipping-fulfilment/",icon:"↗"},
