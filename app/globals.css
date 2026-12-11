@@ -1453,3 +1453,12 @@
 .khatter-call-compact video{width:100%;min-height:120px;max-height:210px;object-fit:cover;background:#242424;border-radius:9px}
 .khatter-call-compact .button,.khatter-call-compact .text-button{font-size:10px}
 @media(max-width:600px){.khatter-call-compact{right:10px;bottom:82px;width:calc(100vw - 20px)}}
+
+
+/* Separate Daily Operations entry beneath the Quick Access workspace. */
+.admin-dashboard-operations-entry{margin-top:28px;padding-top:22px;border-top:1px solid #e8dfda}
+.admin-operations-button{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 19px;border:1px solid #e6dcd7;border-radius:10px;background:#fff;color:#302725;text-decoration:none;transition:border-color .18s,background .18s}
+.admin-operations-button span{font:400 17px 'Playfair Display',serif}
+.admin-operations-button b{font:14px 'DM Sans',sans-serif;color:#a77d85}
+.admin-operations-button:hover{border-color:#c99ba5;background:#fffdfc}
+.admin-operations-button:focus-visible{outline:2px solid #a77d85;outline-offset:3px}
