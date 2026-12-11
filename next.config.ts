@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "export",
-  basePath: "/fate-and-found",
+  // This is the account's root GitHub Pages site, so it must not use
+  // the project-site /fate-and-found base path.
   trailingSlash: true,
   images: { unoptimized: true },
 };
