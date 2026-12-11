@@ -46,8 +46,8 @@ export default function KhatterPushSetup(){
  },[]);
 
  if(state==="loading"||state==="enabled")return state==="enabled"?<p className="khatter-push-status" role="status">{message}</p>:null;
- return <div className="khatter-push-setup">
-  <button type="button" onClick={()=>void subscribe()} disabled={state==="denied"}>{state==="denied"?"Notifications blocked":"Enable Khatter call alerts"}</button>
-  {message&&<small role="status">{message}</small>}
+ return <div className="khatter-push-setup" style={{position:"fixed",left:16,bottom:16,zIndex:10010,maxWidth:"min(320px,calc(100vw - 32px))",padding:10,border:"1px solid #e7d9d4",borderRadius:12,background:"#fffdfb",boxShadow:"0 8px 28px rgba(48,37,34,.12)"}}>
+  <button type="button" onClick={()=>void subscribe()} disabled={state==="denied"} style={{border:0,borderRadius:8,padding:"10px 13px",background:"#76565f",color:"#fff",fontSize:11,cursor:state==="denied"?"not-allowed":"pointer",opacity:state==="denied"?.65:1}}>{state==="denied"?"Notifications blocked":"Enable Khatter call alerts"}</button>
+  {message&&<small role="status" style={{display:"block",marginTop:6,color:"#76565f",lineHeight:1.5}}>{message}</small>}
  </div>;
 }
